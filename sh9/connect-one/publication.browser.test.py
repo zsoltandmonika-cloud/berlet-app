@@ -100,7 +100,7 @@ try:
             url=route.request.url
             if url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
                 route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,mailWindowSearchEnabled:"+str(workspace_fixture_mode).lower()+",calendarFullEditEnabled:"+str(calendar_create_fixture).lower()+",apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
-            elif url.split("?",1)[0].endswith("/connect-one/account-workspace-rollout.json"):
+            elif url.split("?",1)[0].endswith("/connect-one/inline-folder-rollout.json"):
                 route.fulfill(content_type="application/json",body=json.dumps({"schema":"sho.co.account-workspace/1","enabled":workspace_enabled,"profiles":["m","z"] if workspace_enabled else []}))
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
@@ -742,8 +742,7 @@ try:
         default_fixture_mode=False
         order_fixture_mode=False
         print("PASS private calendar default for both profiles, explicit filters, navigation, reopen and unmatched fallback")
-        # Enabled workspace is an account-only route. The home and launcher
-        # Inbox aggregate are unchanged, and OFF restores the old route.
+        # Inline custom folders: collapsed by default, full-width original reader.
         order_fixture_mode=True
         workspace_fixture_mode=True
         workspace_enabled=True
@@ -759,39 +758,41 @@ try:
             tiles=wp.locator(".co-luxury-account-tile")
             expect(tiles).to_have_count(2)
             expect(tiles.nth(1).locator(".co-luxury-account-count")).to_have_text("7")
-            expect(wp.locator(".co-inbox-preview")).to_be_visible()
-            assert wp.locator(".co-account-workspace").count()==0
+            group=wp.locator(".co-inline-folders")
+            expect(group).to_have_count(1)
+            assert not group.evaluate("(el)=>el.open")
+            assert group.evaluate("(el)=>el.previousElementSibling.dataset.folder")=="archive"
             assert not any(c.get("kind")=="outlook-folder-tree" for c in calls[begin:])
+            group.locator("summary").click()
+            folder=wp.locator('.co-inline-hit[data-folder="id:InvoicesFixture="]')
+            expect(folder).to_be_visible(timeout=20000)
+            expect(folder.locator(".co-premium-count")).to_have_text("200")
+            assert wp.locator('.co-inline-hit[data-folder="id:InboxFixture="]').count()==0
+            assert wp.locator(".co-account-workspace,.aw-mail-pane").count()==0
+            expect(tiles).to_have_count(2)
+            assert folder.bounding_box()["width"]>250
+            assert wp.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            assert group.locator(".co-inline-hit svg").first.evaluate("(el)=>getComputedStyle(el).color")!="rgb(0, 0, 0)"
             badge=wp.evaluate("(p)=>JSON.parse(sessionStorage.getItem('sho-connect-one-launcher-unread-v1:'+p))",profile_code)
             assert badge["count"]==49 and badge["profile"]==profile_code,badge
-            tiles.nth(1).click()
-            expect(wp.locator(".co-account-workspace")).to_be_visible()
-            expect(wp.locator(".aw-mail-pane .co-signature-mail-row")).to_be_visible()
-            folder=wp.locator('.aw-hit[data-folder="id:InvoicesFixture="]')
-            expect(folder).to_be_visible(timeout=20000)
-            expect(folder.locator(".aw-count")).to_have_text("200")
-            assert wp.locator(".co-luxury-account-tile").count()==0
             folder.click()
-            expect(wp.locator(".aw-mail-pane h2")).to_have_text("Számlák")
+            expect(wp.locator(".co-mail-paged-view h2")).to_have_text("Számlák")
+            expect(wp.locator(".co-mail-paged-view .co-signature-mail-row")).to_be_visible()
+            assert wp.locator(".co-mail-paged-view").bounding_box()["width"]>350
+            assert wp.locator(".co-account-workspace,.aw-mail-pane").count()==0
             assert any(c.get("kind")=="mail" and c.get("folder")=="id:InvoicesFixture=" and c.get("profile")==profile_code and c.get("connectionId")==cid2 for c in calls[begin:])
             assert all(c.get("profile")==profile_code and c.get("connectionId")==cid2 for c in calls[begin:] if c.get("kind")=="outlook-folder-tree")
             assert not any(c.get("kind")=="mail-action" for c in calls[begin:])
-            badge2=wp.evaluate("(p)=>JSON.parse(sessionStorage.getItem('sho-connect-one-launcher-unread-v1:'+p))",profile_code)
-            assert badge2["count"]==49
-            assert wp.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-            wp.get_by_role("button",name="Vissza a fiókokhoz",exact=True).click()
-            expect(tiles).to_have_count(2)
-            expect(tiles.nth(1).locator(".co-luxury-account-count")).to_have_text("7")
-            workspace_enabled=False
+            wp.locator(".co-signature-back").click()
+            expect(folder).to_be_visible(timeout=20000)
             tiles.nth(1).click()
             expect(wp.locator(".co-mail-paged-view")).to_be_visible()
-            assert wp.locator(".co-account-workspace").count()==0
+            assert wp.locator(".co-account-workspace,.aw-mail-pane").count()==0
             wc.close()
-            workspace_enabled=True
         workspace_enabled=False
         workspace_fixture_mode=False
         order_fixture_mode=False
-        print("PASS account-only workspace, both profiles, exact folder route, unchanged Inbox badge and production OFF fallback")
+        print("PASS inline custom folders after Archive, default collapsed, both profiles, original full-width mail and unchanged badge")
         # Annual agenda: successive bounded requests, continuous scroll, deduplicated overlap, exact end.
         annual_agenda_fixture=True
         annual_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
