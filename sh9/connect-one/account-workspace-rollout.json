@@ -1,8 +1,5 @@
 {
   "schema": "sho.co.account-workspace/1",
-  "enabled": true,
-  "profiles": [
-    "m",
-    "z"
-  ]
+  "enabled": false,
+  "profiles": []
 }
