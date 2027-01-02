@@ -39,14 +39,19 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   launch.className = 'co-reply-launch';
   launch.prepend(icon(spark));
   launch.setAttribute('aria-haspopup','dialog');
-  const dialog = element('dialog','','co-reply-dialog');
+  const dialog = element('dialog','','co-reply-dialog co-ai-dialog');
+  dialog.dataset.aiMode='reply';
   if (typeof dialog.showModal !== 'function') throw Error('unavailable');
   dialog.setAttribute('aria-labelledby','co-reply-heading');
   const header = element('header'), brand = element('div');
-  const heading = element('h2',tr('Léna · AI-válasz','Léna · AI-Assisted Reply'));
+  const heading = element('h2','Smart Reply by Léna');
   heading.id = 'co-reply-heading';
   brand.append(heading,element('small',tr('Csak javaslat. A levelet te küldöd el.','Draft only. You decide when to send.')));
-  header.append(icon(spark),brand);
+  brand.className='co-ai-brand';
+  const uiVersion=element('span','UI 2.0','co-ai-version');
+  uiVersion.title=tr('A kezelőfelület verziója','Interface version');
+  const aiMark=icon(spark);aiMark.classList.add('co-ai-mark');
+  header.append(aiMark,brand,uiVersion);
   const panel = element('div','','co-reply-panel');
   const status = element('p','','co-reply-status');
   status.setAttribute('role','status');
@@ -101,6 +106,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   result.append(review,warnings,approval,hint);
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
+  const generateLabel=element('span');generate.append(icon(spark),generateLabel);
   footer.append(cancel,generate,apply);
   panel.append(source,prompt,...(reviewedStandard?[privacyInfo,processingNotice]:[]),settings,result,status);
   dialog.append(header,panel,footer);
@@ -147,8 +153,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   }
   function sync() {
     launch.disabled = mismatch || !canEdit() || !gateway.current();
+    dialog.dataset.aiBusy=String(pending);
     const refining = !result.hidden;
-    generate.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
+    generateLabel.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
     const privacyAllowed=!reviewedStandard||reviewedStandardPayload({untrusted:{message:context.trim()},instruction:instruction.value,preview:refining?preview.value:null},fullContext);
     generate.disabled = !privacyAllowed || mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
       !context || (refining && !preview.value.trim());
@@ -249,7 +256,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     generatedFor = null;
     resetReview();
     pending = true;
-    status.textContent = tr('Lilli ellenőriz, Léna fogalmaz…','Lilli is checking facts. Léna is drafting…');
+    status.textContent = tr('Léna fogalmaz · Lilli ellenőriz…','Léna drafts · Lilli reviews…');
     sync();
     try {
       const answer = await gateway.generate({message:context,instruction:instruction.value,
