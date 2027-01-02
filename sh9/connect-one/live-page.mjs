@@ -6,6 +6,7 @@ import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20261231-te
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
 import {attachSenderBrand} from './sender-brand-v1.mjs?v=20270102-pack05-brand1';
+import {createSignatureFolderTree} from './signature-folder-tree.mjs?v=20270102-1';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
@@ -175,8 +176,10 @@ async function boot(){
   }catch{}
  }
  let nativePairTicket=null,nativePairResult=null;
+ const signatureFolderPanels=new Set();
+ const disposeFolderPanels=()=>{for(const panel of signatureFolderPanels)panel.dispose();signatureFolderPanels.clear()};
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
- const clear=()=>{calendarHero.replaceChildren();mailPagingCleanup?.();mailPagingCleanup=null;detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
+ const clear=()=>{disposeFolderPanels();calendarHero.replaceChildren();mailPagingCleanup?.();mailPagingCleanup=null;detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{invalidateLauncherUnread();clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  // A fresh document and the existing server-authorized session isolate profiles.
  const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
@@ -1096,7 +1099,7 @@ async function boot(){
   hero.append(portrait,copy,brand);return hero;
  }
  function showMail(){
- invalidateLauncherUnread();
+ disposeFolderPanels();invalidateLauncherUnread();
  if(profile()!==p||liveTabs.hidden){stop();return}
  controller?.abort();epoch++;selectTab('mail');
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
@@ -1140,12 +1143,24 @@ async function boot(){
  };
  if(c.status!=='active'){body.append(button(tr('Újrahitelesítés','Reconnect'),()=>connect(c.provider)));continue}
  for(const id of c.provider==='gmail'?premiumGmail:premiumGraph)addFolder(id,id);
- if(c.provider!=='gmail')body.append(button(tr('Outlook mappák','Outlook folders'),()=>showOutlookFolders(c)));
+ let signatureTree=null;
+ if(c.provider!=='gmail'){
+  // Standard aliases retain all existing special-folder capabilities (draft editing, trash handling).
+  const system=node('details','','co-sf-system');system.append(node('summary',tr('Rendszermappák','System folders')));
+  for(const item of [...body.children])system.append(item);
+  signatureTree=createSignatureFolderTree({owner:session.ownerId,profile:p,account:key,storage:(()=>{try{return localStorage}catch{return null}})(),en,icon:folderIcon,
+   isActive:()=>profile()===p&&view.isConnected&&!liveTabs.hidden&&rows.some(r=>connectionKey(r)===key),
+   request:(folderTreeAction,signal)=>api.outlookFolderTree(p,c,{folderTreeAction,signal}),
+   onOpen:f=>{if(profile()!==p){stop();return}disposeFolderPanels();void snapshot(c,'mail',f.folder,2,'',false,undefined,{name:f.name,back:showMail})},
+   onManage:()=>{disposeFolderPanels();showOutlookFolders(c)}});
+  signatureFolderPanels.add(signatureTree);body.append(signatureTree.root,system);
+  card.ontoggle=()=>{if(card.isConnected){expandedAccounts.set(key,card.open);if(card.open&&!signatureTree.loaded())void signatureTree.load()}};
+ }
  const shortcut=button('',()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'inbox',2,'',false,c.provider==='gmail'?'INBOX':undefined));
  shortcut.className='co-luxury-account-tile';shortcut.style.setProperty('--co-account',/^#[0-9a-f]{6}$/i.test(color??'')?color:palette[i%palette.length]);
  const tileCount=node('span','–','co-luxury-account-count'),tileName=node('span',c.preferences?.name||labels[c.provider],'co-luxury-account-name');
  shortcut.append(folderIcon('envelope'),tileCount,tileName);shortcuts.append(shortcut);
- active.push({c,title,address,stamp,total,folderNodes,addFolder,key,tileCount});
+ active.push({c,title,address,stamp,total,folderNodes,addFolder,key,tileCount,card,signatureTree});
  }
  if(!rows.length){previewStatus.textContent=tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.');stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}
  if(!active.length){previewStatus.textContent=tr('Nincs aktív fiók.','No active accounts.');return}
@@ -1169,6 +1184,8 @@ async function boot(){
  };
  for(const a of active){await updateCount(a,a.c.provider==='gmail'?'INBOX':'inbox');if(!visible()||signal.aborted)return;}
  if(visible()&&!signal.aborted)saveLauncherUnread(unreadStorage,p,session,inboxCounts,active.length);
+ // Fetch real folder metadata only for open Outlook accounts, after launcher counts.
+ for(const a of active){if(!visible()||signal.aborted)return;if(a.card.open&&a.signatureTree&&!a.signatureTree.loaded())await a.signatureTree.load()}
  for(const a of active){
  if(LIVE_CONFIG.mailWriteEnabled===true){
  const result=await read(()=>api.mailIdentity(p,a.c,{signal}));
