@@ -18,6 +18,27 @@
  const PROFILE_KEY='sh9-ota-phone-v1067',TOKEN_KEY='hh-dropbox-token-v2';
  const APP='t68rmhh5f1l8d85',ROOT='/HealthHub/orchestrator/';
  const MANIFEST='../healthhub/data/bridge-ota.json';
+ // Private release discovery is metadata only. The existing native bridge
+ // independently authorizes the profile and verifies the signed APK.
+ const PRIVATE_MANIFEST='/berlet-app/healthhub/data/bridge-private-ota.json';
+ async function privateAdvertised(owner,build,publicRelease){
+  if(!Number.isInteger(build)||build<76||!['zsolt','monika'].includes(owner))return null;
+  try{
+   const r=await w.fetch(PRIVATE_MANIFEST,{cache:'no-store'});
+   if(!r.ok)return null;
+   const p=await r.json();
+   if(!p||Object.keys(p).sort().join(',')!=='applicationId,minBridgeCode,rolloutProfiles,schema,version,versionCode'||
+      p.schema!=='healthhub.connect.private-ota-advertisement/1'||
+      p.applicationId!=='hu.zsoltmonika.healthhubbridge'||p.minBridgeCode!==76||
+      !Number.isSafeInteger(p.versionCode)||p.versionCode<=publicRelease.versionCode||p.versionCode<=p.minBridgeCode||
+      typeof p.version!=='string'||!/^\d+\.\d+\.\d+$/.test(p.version)||
+      !Array.isArray(p.rolloutProfiles)||!p.rolloutProfiles.length||
+      !p.rolloutProfiles.every(x=>['zsolt','monika'].includes(x))||
+      new Set(p.rolloutProfiles).size!==p.rolloutProfiles.length||!p.rolloutProfiles.includes(owner))return null;
+   return p;
+  }catch(_){return null}
+ }
+
  const SETTINGS='healthhubconnect://settings',CHECK=SETTINGS+'?ota=check';
  const INSTALL=SETTINGS+'?ota=install',COOLDOWN=5*60*1000,MAX_AGE=20*60*1000;
  const validProfile=p=>p==='zsolt'||p==='monika';
@@ -43,8 +64,8 @@
   panel.hidden=false;
   message.textContent=latest.reason+
     ' · A jelzés a kijelölt telefonról szól, nem bizonyítja, hogy a böngésző azon a készüléken fut.';
-  app.href=latest.state==='update'?INSTALL:CHECK;
-  app.textContent=latest.state==='update'?'📦 HH One frissítő megnyitása ezen a telefonon':
+  app.href=latest.privateRelease?CHECK:latest.state==='update'?INSTALL:CHECK;
+  app.textContent=latest.privateRelease?'🔒 HH One beállítások → Privát HH One frissítés':latest.state==='update'?'📦 HH One frissítő megnyitása ezen a telefonon':
    '📱 HH One OTA ellenőrzése ezen a telefonon';
   const eligible=latest.state==='update'&&typeof latest.release==='string';
   apk.hidden=!eligible;apk.href=eligible?latest.release:'#';
@@ -140,10 +161,16 @@
    const m=await response.json();
    if(!releaseValid(m))throw Error('A kiadott APK adatai nem ellenőrizhetők.');
    const eligible=m.rolloutProfiles.includes(current);
-   let state,reason,href,release=null;
-   if(m.versionCode<=installed.build){
+   const privateRelease=await privateAdvertised(current,installed.build,m);
+   if(myGeneration!==generation||current!==chosen)return;
+   let state,reason,href,release=null,isPrivate=false;
+   if(privateRelease&&privateRelease.versionCode>installed.build){
+    state='update';isPrivate=true;
+    reason='🟠 '+name(current)+' telefonjához privát frissítés meghirdetve: build '+installed.build+' → '+privateRelease.versionCode+' · v'+privateRelease.version+' · a HH One beállításokban válaszd a Privát HH One frissítést.';
+    href=CHECK;
+   }else if(m.versionCode<=installed.build){
     state='ok';reason='🟢 '+name(current)+' telefonja NAPRAKÉSZ · build '+installed.build+
-      ' · kiadott build '+m.versionCode;href=CHECK;
+      ' · kiadott build '+(privateRelease?.versionCode??m.versionCode);href=CHECK;
    }else if(eligible){
     state='update';reason='🟠 '+name(current)+' telefonjához frissítés: build '+
       installed.build+' → '+m.versionCode+' · v'+m.version;
@@ -151,7 +178,7 @@
    }else{
     state='unknown';reason='⚪ '+name(current)+' telefonjára nincs jóváhagyott új OTA-kiadás.';href=CHECK;
    }
-   latest={state,build:installed.build,release,chosen:current,reason};
+   latest={state,build:installed.build,release,privateRelease:isPrivate,chosen:current,reason};
    validUntil=installed.seen+MAX_AGE;
    show(state,reason,href);
    if(!panel.hidden)choices();
