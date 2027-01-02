@@ -121,12 +121,15 @@
   panel.hidden=false;
   message.textContent=latest.reason+
     ' · A jelzés a kijelölt telefonról szól, nem bizonyítja, hogy a böngésző azon a készüléken fut.';
-  app.href=latest.privateRelease?CHECK:latest.state==='update'?INSTALL:CHECK;
-  app.textContent=latest.privateRelease?'🔒 HH One beállítások → Privát HH One frissítés':latest.state==='update'?'📦 HH One frissítő megnyitása ezen a telefonon':
+  app.href=latest.privateRelease?SETTINGS:latest.state==='update'?INSTALL:CHECK;
+  app.textContent=latest.privateRelease?'🔒 Privát HH One frissítő megnyitása':latest.state==='update'?'📦 HH One frissítő megnyitása ezen a telefonon':
    '📱 HH One OTA ellenőrzése ezen a telefonon';
   const eligible=latest.state==='update'&&typeof latest.release==='string';
   apk.hidden=!eligible;apk.href=eligible?latest.release:'#';
   vaultLink.hidden=latest.reason.indexOf('Dropbox')===-1;
+  if(latest.privateRelease){
+   message.textContent=latest.reason+' Nyisd meg az alábbi gombbal a HH One beállításait, majd az OTA Updates résznél koppints a 🔒 Privát HH One frissítés gombra. A hagyományos OTA ellenőrzés ezt a privát kiadást nem mutatja.';
+  }
  }
  function releaseValid(m){
   if(!m||m.schema!=='healthhub.connect.ota/1'||m.channel!=='signed-release'||
@@ -224,8 +227,8 @@
    let state,reason,href,release=null,isPrivate=false;
    if(privateRelease&&privateRelease.versionCode>installed.build){
     state='update';isPrivate=true;
-    reason='🟠 '+name(current)+' telefonjához privát frissítés meghirdetve: build '+installed.build+' → '+privateRelease.versionCode+' · v'+privateRelease.version+' · a HH One beállításokban válaszd a Privát HH One frissítést.';
-    href=CHECK;
+    reason='🟠 '+name(current)+' telefonjához privát frissítés: build '+installed.build+' → '+privateRelease.versionCode+' · v'+privateRelease.version+'.';
+    href=SETTINGS;
    }else if(m.versionCode<=installed.build){
     state='ok';reason='🟢 '+name(current)+' telefonja NAPRAKÉSZ · build '+installed.build+
       ' · kiadott build '+(privateRelease?.versionCode??m.versionCode);href=CHECK;
@@ -263,6 +266,11 @@
  lamp.addEventListener('click',e=>{
   // Unverified state stays on-page; never claim a successful Android handoff.
   const token=++fallbackToken;
+  if(latest.privateRelease){
+   // Existing exported Android settings route does not support a direct private
+   // OTA action. Show the real private path, never launch the public checker.
+   e?.preventDefault?.();choices();return;
+  }
   if(latest.state==='unknown'){
    e?.preventDefault?.();choices();
    // A tap requests one explicit fresh check; never pretend an old heartbeat is live.
