@@ -7,7 +7,9 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const publicOta=JSON.parse(read('healthhub/data/bridge-ota.json'));
-const privateOta=JSON.parse(read('healthhub/data/bridge-private-ota.json'));
+const deployedPrivateOta=JSON.parse(read('healthhub/data/bridge-private-ota.json'));
+// Active rollout fixture preserves coverage of the original supported path.
+const privateOta={...deployedPrivateOta,rolloutProfiles:['zsolt','monika']};
 const scripts=['sh9/sh9-ota-indicator-v1043.js','sh9/sh9-ota-browser-v1067.js','sh9/cc-pilot/sh9-ota-browser-v1067.js'];
 const privatePage='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/private-ota.html';
 const install='healthhubconnect://settings?ota=install',check='healthhubconnect://settings?ota=check',settings='healthhubconnect://settings';
@@ -39,12 +41,20 @@ test('public signed Build 76 bootstrap remains unchanged; private marker has no 
  assert.equal(publicOta.versionCode,76);assert.equal(publicOta.version,'0.15.49');
  assert.deepEqual(Object.keys(privateOta).sort(),['applicationId','minBridgeCode','rolloutProfiles','schema','version','versionCode']);
  assert.equal(privateOta.versionCode,78);assert.equal(privateOta.version,'0.15.51');assert.equal(privateOta.minBridgeCode,76);
- assert.deepEqual(privateOta.rolloutProfiles,['zsolt','monika']);
+ assert.deepEqual(deployedPrivateOta.rolloutProfiles,[],'Build 78 advertisement is parked for both profiles');
  const home=read('sh9/index.html');
  assert.match(home,/sh9-ota-indicator-v1043\.js\?v=1067-native-only-1070-private-ota/);
  assert.match(home,/cc-pilot\/sh9-ota-browser-v1067\.js\?v=1067-browser-evidence-1071-private-handoff/);
 });
 for(const script of scripts){
+ test(script+': deployed parked marker produces no private update on either phone',async()=>{
+  for(const owner of ['zsolt','monika'])for(const build of [76,77,78]){
+   const s=scene(script,{owner,build,advertisement:deployedPrivateOta});await s.settle();
+   assert.equal(s.elements.sh9OtaIndicatorV1043.dataset.state,'ok');
+   assert.equal(s.elements.sh9OtaIndicatorV1043.href,check);
+   assert.equal(s.elements.sh9OtaManualApkV1044.hidden,true);
+  }
+ });
  test(script+': both profiles and bridge Builds 76/77 see Build 78 via existing indicator, never a direct APK',async()=>{
   for(const owner of ['zsolt','monika'])for(const build of [76,77]){
    const s=scene(script,{owner,build});await s.settle();
