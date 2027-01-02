@@ -113,7 +113,7 @@ const huRecipientRequest = /^(?:(?:kérlek,? |kérem,? )?(?:küldd|küldje|küld
 const huConditionalRecipientRequest = /^(?:(?:kérlek,? |kérem,? )?elkülden(?:éd|é|étek)(?:,? (?:kérlek|kérem),?)?) (?:a |az )?(?:találkozó |megbeszélés |értekezlet )?(?:napirend(?:et|jét)|részlete(?:ket|it)|időpont(?:ot|ját))\?$/u;
 // A whole, stand-alone acknowledgement or recipient-directed request is not a promise.
 // Keep money, acceptance, dates, mixed clauses and first-person undertakings in review.
-const neutralAcknowledgement = /^(?:rendben,? köszönöm(?: a tájékoztatást| az üzenetet| a visszajelzést)?|köszönöm,? hogy jelezte|noted,? thank you|thank you,? understood)$/u;
+const neutralAcknowledgement = /^(?:rendben,? köszönöm(?: a tájékoztatást| az üzenetet| a visszajelzést)|köszönöm,? hogy jelezte|noted,? thank you|thank you,? understood)$/u;
 const neutralRecipientQuestion = /^(?:(?:could|would|can) you (?:please )?(?:send|share|provide|clarify) (?:the |your )?(?:details|agenda|information|document|documents|feedback|next steps|proposed schedule)|(?:kérlek,? |kérem,? )?(?:küldd|küldje|küldjétek|küldjék) el (?:a |az )?(?:dokumentumot|dokumentumokat|tájékoztatót|információkat|ütemezést|következő lépéseket)|elkülden(?:éd|é|étek)(?:,? (?:kérlek|kérem),?)? (?:a |az )?(?:dokumentumot|dokumentumokat|tájékoztatót|információkat|ütemezést|következő lépéseket))\?$/u;
 function requiresApproval(sentence) {
   if (neutralAcknowledgement.test(sentence)||neutralRecipientQuestion.test(sentence)) return false;
