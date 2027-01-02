@@ -36,6 +36,7 @@ import {LIVE_CONFIG} from './live-config.mjs?v=20270101-single-window-reply';
 import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
 import {createExistingShoSessionReader,describeShoAuthStorage} from './sho-session-reader.mjs?v=20270102-storage-diagnostics';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
+import {isShoNativeContext,nativeReauthEligible,createShoNativeReauth} from './sho-native-session-recovery.mjs?v=20270102-recovery';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
 const language=()=>{try{return localStorage.getItem('sh9-language-v1')==='en'?'en':'hu'}catch{return 'hu'}};
@@ -92,9 +93,11 @@ async function boot(){
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
  const authStorageState=()=>describeShoAuthStorage(()=>localStorage.getItem('hh-guardian-family-auth-v785'));
  const storageBeforeAuth=authStorageState();
- const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+ const nativeContext=isShoNativeContext(window);
+ const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,...(nativeContext?{flowType:'pkce'}:{})}});
  let authFailure='missing';
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload,onFailure:code=>{authFailure=code}});
+ const reauth=createShoNativeReauth({client:auth,profile:p,currentProfile:profile,isNative:()=>isShoNativeContext(window),readExisting:getSession,navigate:url=>window.location.assign(url)});
  const api=createConnectOneClient({...LIVE_CONFIG,getSession,
   removeConnection:async({profile,provider,connectionId,signal})=>{
    if(signal?.aborted)throw Error('request_aborted');
@@ -117,7 +120,7 @@ async function boot(){
  });
  let session=await getSession(p,{recover:true});
  // Keep the original deep link in memory during a user-triggered retry. Do not
- // reload, clear storage, start OAuth, or use a widget lease as a login.
+ // reload, clear storage, auto-start OAuth, or use a widget lease as a login.
  while(!session&&profile()===p){
   const reason={missing:tr('Ebben a SHO alkalmazásban nem található a mentett munkamenet.','No saved session found in this SHO app.'),temporary:tr('A bejelentkezés ellenőrzése átmenetileg nem sikerült.','Session verification is temporarily unavailable.'),expired:tr('A munkamenet megújítása nem sikerült.','Could not renew the session.'),rejected:tr('A szerver nem fogadta el a mentett munkamenetet.','The server rejected the saved session.'),invalid:tr('A mentett munkamenet nem ellenőrizhető.','The saved session could not be verified.'),changed:tr('A munkamenet megváltozott.','The session changed.')};
   notice.textContent=tr('KAPCSOLAT ELLENŐRZÉSE','CHECKING CONNECTION');
@@ -129,7 +132,19 @@ async function boot(){
   let nativeMarker=false;try{nativeMarker=sessionStorage.getItem('hh-one-native-oauth-v1063')==='1'}catch{}
   diagnostic.append(node('p',tr('Natív bejelentkezési jelző: ','Native sign-in marker: ')+(nativeMarker?tr('aktív','active'):tr('nem aktív','inactive')),'co-caption'));
   main.append(diagnostic);
-  await new Promise(resolve=>{const retry=button(tr('Újrapróbálás','Retry'),()=>{retry.disabled=true;resolve()});main.append(retry)});
+  await new Promise(resolve=>{
+   const retry=button(tr('Újrapróbálás','Retry'),()=>{retry.disabled=true;resolve()});main.append(retry);
+   if(nativeContext&&nativeReauthEligible(authFailure)){
+    const feedback=node('p',tr('A HH One saját Google-bejelentkezése szükséges. A meglévő fiókok, widgetpárosítás és Dropbox-kapcsolat változatlanok.','The HH One app needs its own Google sign-in. Existing accounts, widget pairing and Dropbox connection are unchanged.'),'co-caption');
+    const login=button(tr('🔐 SHO-bejelentkezés helyreállítása','🔐 Restore SHO sign-in'),async()=>{
+     login.disabled=true;retry.disabled=true;
+     const outcome=await reauth();
+     if(outcome==='recovered'){resolve();return}
+     feedback.textContent=outcome==='launched'?tr('A Google-belépés után válaszd a visszatérést a HH One-ba, majd nyisd meg újra a levelet.','After Google sign-in, return to HH One, then reopen the message.'):tr('A biztonságos belépés nem indult el. Próbáld újra.','Secure sign-in could not start. Try again.');
+     login.disabled=false;retry.disabled=false;
+    });main.append(feedback,login);
+   }
+  });
   if(profile()!==p)return;
   message(tr('Kapcsolat ellenőrzése…','Checking connection…'));
   session=await getSession(p,{recover:true});
