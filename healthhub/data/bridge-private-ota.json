@@ -4,8 +4,5 @@
   "version": "0.15.51",
   "versionCode": 78,
   "minBridgeCode": 76,
-  "rolloutProfiles": [
-    "zsolt",
-    "monika"
-  ]
+  "rolloutProfiles": []
 }
