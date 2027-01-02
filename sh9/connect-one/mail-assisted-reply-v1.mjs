@@ -1,4 +1,4 @@
-import {extractFacts,reviewFacts} from './mail-reply-facts.mjs?v=1446-rc2';
+import {extractFacts,reviewFacts} from './mail-reply-facts.mjs?v=20270102-rebel1';
 // Lilli's deterministic checks. No transport, secrets, mail capabilities or storage.
 export const VERSION = 'MAIL_ASSISTED_REPLY_V1';
 export const LIMIT = Object.freeze({message: 8000, instruction: 1200, draft: 6000});
