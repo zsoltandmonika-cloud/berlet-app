@@ -21,6 +21,7 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
+    for(const [id,d] of [["pack05-0","dropbox.com"],["pack05-1","em-s.dropbox.com"],["pack05-2","insideapple.apple.com"],["pack05-3","mp1.tripadvisor.com"],["pack05-4","telekom.hu"],["pack05-5","supabase.com"],["pack05-6","instantink.hpsmart.com"],["pack05-7","members.netflix.com"],["pack05-8","tm.openai.com"],["pack05-9","email.openai.com"],["pack05-10","puter.com"],["pack05-11","emails.tesco.hu"],["pack05-12","email.hm.com"],["pack05-13","reply.hu.shop-canda.com"],["pack05-14","mails.microsoft.com"]]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
     for(const [id,domain,brandHint] of [['praxis-hint','menedzserpraxis.hu','adopraxis'],['praxis-nohint','menedzserpraxis.hu',null],['praxis-wrong','example.invalid','adopraxis']]){const avatar=document.createElement('span');avatar.id=id;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,null,{domain,brandHint});}
     for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id='lounge-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Lounge <news@lounge2.zalando.com>',mode==='gmail'?{rawHeader:true}:{domain:'lounge2.zalando.com'});}
     for(const [id,d] of [['bonprix','em.bonprix.hu'],['fourhome','4home.hu']]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
@@ -61,6 +62,11 @@ try:
    expect(page.locator("#unknown")).to_have_text("AA")
    expect(page.locator("#unknown img")).to_have_count(0)
    expect(page.locator("#broken")).to_have_text("AA")
+   for i in range(15):
+    for mode in ("gmail","outlook"):
+     img=page.locator("#pack05-"+str(i)+"-"+mode+" img")
+     expect(img).to_be_visible()
+     assert img.evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/') && getComputedStyle(i).objectFit==='contain'")
    expect(page.locator("#broken img")).to_have_count(0)
    assert page.locator("#known").bounding_box()["width"]==page.locator("#unknown").bounding_box()["width"]
    assert all(url.startswith(base+"/") or url.startswith("data:") for url in requests),requests
