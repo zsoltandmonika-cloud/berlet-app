@@ -84,7 +84,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     return select;
   }
   const language = option('language',tr('Nyelv','Language'),[['auto','Automatikus','Auto'],['hu','Magyar','Hungarian'],['en','Angol','English']]);
-  const tone = option('tone',tr('Hangnem','Tone'),[['neutral','Semleges','Neutral'],['warm','Kedves','Warm'],['formal','Hivatalos','Formal']]);
+  const tone = option('tone',tr('Hangnem','Tone'),[['neutral','Automatikus · Rebel','Auto · Rebel'],['warm','Kedves','Warm'],['formal','Hivatalos','Formal']]);
   // Keep the existing wire value for compatibility; the model chooses the actual length.
   const adaptiveLength='standard';
   const {label:review,field:preview} = textarea('preview',tr('Szerkeszthető válasz','Editable preview'),LIMIT.draft,5);
