@@ -118,3 +118,19 @@ test('Widget home and item launch target the installed SHO activity, not externa
  assert.match(activity,/widgetDestination\(target,pendingWidgetItem\)\?\.let\{web\?\.loadUrl\(it\)\}/);
  assert.doesNotMatch(activity,/openWidgetInBrowser/);
 });
+
+test('refresh clears each widget once per network batch and retains profile and lease checks',()=>{
+ const body=refresh.split('fun refresh(c:Context)')[1].split('class ConnectOneRefreshWorker')[0];
+ assert.equal((body.match(/lockAll\(c\)/g)||[]).length,1);
+ assert.match(body,/lease\(c\)==currentLease && owner\(c\)==profile/);
+ assert.match(body,/configs\.getString\("widget:\$id",null\)==cfg\.encode\(\)/);
+ assert.match(body,/PremiumWidgetOptions\.read\(c,id,profile\)==options/);
+ assert.match(body,/profile,result\.snapshot,diagnostic=result\.code/);
+ assert.doesNotMatch(body,/ids\.drop\(12\).*render/);
+ for(const code of ['AUTH','LIMIT','SERVER','REQUEST','DATA','LEASE','NETWORK']){
+  assert.ok(refresh.includes('CO-WIDGET-'+code));
+  assert.ok(provider.includes('CO-WIDGET-'+code));
+ }
+ assert.match(provider,/if\(snapshot==null&&diagnostic in setOf/);
+ assert.doesNotMatch(body,/putString\(/);
+});
