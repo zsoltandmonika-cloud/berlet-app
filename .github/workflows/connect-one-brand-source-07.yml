@@ -1,0 +1,82 @@
+name: Pack 07 public brand source review
+on:
+  push:
+    branches: [connect-one/logo-fix-pack-07-20270102]
+    paths: [.github/workflows/connect-one-brand-source-07.yml]
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Acquire public brand image candidates
+        run: |
+          python -m pip install --quiet pillow cairosvg beautifulsoup4 requests
+          python - <<'PY'
+          import requests, io, hashlib, base64, json, concurrent.futures, re
+          from urllib.parse import urljoin, urlsplit
+          from PIL import Image, ImageOps
+          from bs4 import BeautifulSoup
+          import cairosvg
+          Image.MAX_IMAGE_PIXELS=8000000
+          direct={}
+          sites={
+            'visionexpress':'https://www.vision-express.hu/',
+            'moonbasanails':'https://www.moonbasanails.hu/',
+          }
+          def get(url):
+            if not url.startswith('https://'): raise ValueError('https required')
+            with requests.get(url,timeout=(6,12),headers={'User-Agent':'SHO-brand-source-review/1.0 (public asset inspection)'},stream=True) as r:
+              r.raise_for_status()
+              b=bytearray()
+              for chunk in r.iter_content(65536):
+                b.extend(chunk)
+                if len(b)>2000000: raise ValueError('size')
+              return bytes(b),r.url
+          def norm(b):
+            if b.lstrip().startswith(b'<'):
+              if not re.search(br'<svg\b',b,re.I) or re.search(br'<!DOCTYPE|<!ENTITY|<script|<foreignObject|<image\b|(?:href|url)\s*[:=(]\s*["\']?\s*(?:https?:|//|file:)',b,re.I): raise ValueError('active/external SVG')
+              b=cairosvg.svg2png(bytestring=b,output_width=256)
+            im=Image.open(io.BytesIO(b)); im.load()
+            if im.width<48 or im.height<24: raise ValueError('small')
+            if getattr(im,'is_animated',False): raise ValueError('animated')
+            im=im.convert('RGBA')
+            box=im.getbbox()
+            if box: im=im.crop(box)
+            im.thumbnail((120,120),Image.Resampling.LANCZOS)
+            canvas=Image.new('RGBA',(128,128))
+            canvas.alpha_composite(im,((128-im.width)//2,(128-im.height)//2))
+            out=io.BytesIO();canvas.save(out,format='PNG',optimize=True)
+            return out.getvalue()
+          def run(k,u):
+            try:
+              if k in direct:
+                urls=[u]
+              else:
+                h,final=get(u); soup=BeautifulSoup(h,'html.parser'); urls=[]
+                if 'commons.wikimedia.org/wiki/File:' in u:
+                  a=soup.select_one('.fullImageLink a')
+                  if a: urls.append(urljoin(final,a.get('href','')))
+                else:
+                  for a in soup.select('link[rel]'):
+                    rel=' '.join(a.get('rel',[])).lower()
+                    if 'apple-touch-icon' in rel or 'icon' in rel:
+                      href=a.get('href','')
+                      if href: urls.append(urljoin(final,href).replace('http://','https://',1))
+                  for a in soup.select('img[src]'):
+                    if 'logo' in (' '.join([a.get('alt',''),a.get('src',''),str(a.get('class',''))])).lower():
+                      urls.append(urljoin(final,a['src']).replace('http://','https://',1))
+                urls=list(dict.fromkeys(urls))[:12]
+              errs=[]
+              for v in urls:
+                try:
+                  b,actual=get(v); png=norm(b)
+                  return dict(key=k,source=actual,sha256=hashlib.sha256(b).hexdigest(),png=base64.b64encode(png).decode())
+                except Exception as e: errs.append(str(e)[:100])
+              return dict(key=k,error='; '.join(errs) or 'no image candidates')
+            except Exception as e: return dict(key=k,error=str(e)[:250])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+            for x in ex.map(lambda kv:run(*kv),{**direct,**sites}.items()):
+              print('PACK07_RESULT '+json.dumps(x,separators=(',',':')),flush=True)
+          PY
