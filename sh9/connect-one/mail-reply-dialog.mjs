@@ -85,7 +85,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   }
   const language = option('language',tr('Nyelv','Language'),[['auto','Automatikus','Auto'],['hu','Magyar','Hungarian'],['en','Angol','English']]);
   const tone = option('tone',tr('Hangnem','Tone'),[['neutral','Semleges','Neutral'],['warm','Kedves','Warm'],['formal','Hivatalos','Formal']]);
-  const length = option('length',tr('Hossz','Length'),[['standard','Normál','Standard'],['brief','Rövid','Brief'],['detailed','Részletes','Detailed']]);
+  // Keep the existing wire value for compatibility; the model chooses the actual length.
+  const adaptiveLength='standard';
   const {label:review,field:preview} = textarea('preview',tr('Szerkeszthető válasz','Editable preview'),LIMIT.draft,5);
   const warnings = element('aside','','co-reply-warnings');
   const hint = element('small',tr('A finomítás a fenti utasítást és ezt a változatot használja. A beillesztés a meglévő szöveg elé kerül.',
@@ -110,7 +111,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const active = () => dialog.open && turn && !turn.signal.aborted && canEdit() && gateway.current();
   // Local review only. Bind the gesture to this exact set of inputs and
   // preview, never to a provider field, stored preference or send checkbox.
-  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value,...(reviewedStandard?[context]:[])]);
+  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,adaptiveLength,...(reviewedStandard?[context]:[])]);
   let generatedFor = null, reviewed = null, approved = null, revocation = null;
   function resetReview() {
     reviewed = approved = null;
@@ -154,7 +155,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     apply.hidden = !refining;
     apply.disabled = mismatch || !active() || pending || listening || !canInsert();
     confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
-    for (const field of [language,tone,length,instruction,preview]) field.disabled = pending || !turn;
+    for (const field of [language,tone,instruction,preview]) field.disabled = pending || !turn;
     if(reviewedStandard){excerptField.disabled=pending||!turn;}
     voice?.sync();
   }
@@ -213,7 +214,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     privacyInfo.open=false;
     if(reviewedStandard)instruction.value=tr('Értelmezd az üzenet szándékát, és fogalmazz természetes, helyzethez illő, tartalmas választ. Ha szükséges, kérdezz vissza.','Understand the sender’s intent and write a natural, substantive reply appropriate to the situation. Ask a focused question if needed.');
     if(reviewedStandard){excerptField.value='';fullContext='';}
-    language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
+    language.value = 'auto'; tone.value = 'neutral';
     if (!gateway.available()) status.textContent = unavailable;
     else {
       try { fullContext=openedText(message,doc); if(reviewedStandard){const candidate=fullContext.slice(0,2000).trim();context=reviewedStandardPayload({untrusted:{message:candidate},instruction:instruction.value,preview:null},fullContext)?candidate:'';excerptField.value=context;excerpt.textContent='';excerpt.hidden=true;source.open=!context;}else context=excerpt.textContent=fullContext; }
@@ -252,7 +253,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     sync();
     try {
       const answer = await gateway.generate({message:context,instruction:instruction.value,
-        language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal,consent);
+        language:language.value,tone:tone.value,length:adaptiveLength,preview:result.hidden?null:preview.value},run.signal,consent);
       if (turn !== run || !active()) return;
       revocation?.removeEventListener('abort',revokePreview);
       revocation = answer.revocation;
