@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "project": "Léna Health Ecosystem / HealthHub",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2027-01-02",
   "liveBuild": "v380",
   "currentFocus": "2026-12-29 · Admin Project Control catch-up: Connect One core/RC1, Premium widget Build 73 OTA promotion és Voice Lab GitHub-rekonsziliáció (2026-12-29); Ask Léna 2, Hybrid Memory, Voice Bridge, Mission Control, Golden Standard és Live Credit Bridge főági mérföldkövei rögzítve. Connect One AI önálló 14 elemű epic: 5 részben megkezdett munkacsomag, 9 Backlog; teljes elfogadás és készültségi százalék nem igazolt. Master Roadmap v1.1. A korábbi adatbiztonsági, backup/recovery és HH-BKK-CORE-001 P0 kapuk nyitva maradnak, lezárásukat új bizonyíték nélkül nem állítjuk. SHO ONE Wearable Intelligence (#1340) rögzítve: GS1 Watch9 40 mm, két profil-téma, 13 nézet, 16 munkacsomag; Backlog 0%, kizárólag tervezés.",
   "nextDevelopment": "Következő Mission Control fejlesztés (owner priority 2026-12-29): SHO-MC-AIR-001 / #1400, P0 valódi végrehajtás helyreállítása → Adaptive Intelligence Router → Usage & Remaining Balance Dashboard; RSI #1397 ezt követi. A meglévő biztonságkritikus SHO P0 kapuk változatlanok. A korábban jóváhagyott P0 backup/recovery, legacy Vault-rekonsziliáció és normál BKK útvonaltervező validáció megőrzendő. Connect One: core regresszió és provider/device UAT, RC1 feature flag release-kapuk, #1395 Reader/Inbox/Compose QA, személyre szabás és native widget nyitott pontok. Connect One AI: külön projekt, Zero-Credit First; Marin izolált, explicit fizetős szintetikus pilot, nincs automatikus költés vagy production integráció. Original Sol továbbra is külső függőség. Ask Léna, Mission Control, HealthHub és egyéb decemberi mérföldkövek: tényleges élő QA/UAT és blocker-rekonsziliáció. Nincs új automatikus prioritásváltás, fizetős AI-aktiválás vagy release-engedély. SHO-WEAR: V0 technikai/API/szenzor/engedély/energia/terjesztési feasibility; a meglévő P0 sorrend változatlan. Fizikai Watch9 telepítés/pilot továbbra is külön tulajdonosi jóváhagyáshoz kötött.",
@@ -3788,8 +3788,8 @@
       "id": "SHO-RSI-001",
       "epic": "Mission Control / SHO Recursive Self-Improvement",
       "feature": "Zero-Credit RSI feasibility pilot",
-      "title": "Lilli Radar → Léna MEHET proposal → bounded local improvement → independent QA",
-      "acceptanceCriteria": "Issue #1397: existing runtime, synthetic reproducible baseline and candidate, frozen independent tests, scoped approval, bounded trials, zero paid API calls, rollback and separate release approval; optional Optuna/Qwen/Ollama only after hardware, quality and cost feasibility.",
+      "title": "Lilli Radar → Léna proposal → bounded experiment → independent QA → measured Continuous Evolution",
+      "acceptanceCriteria": "Issue #1397: existing runtime, synthetic reproducible baseline and candidate, frozen independent tests, scoped approval, bounded trials, zero paid API calls, rollback and separate release approval; optional Optuna/Qwen/Ollama only after hardware, quality and cost feasibility.; CR-013: deduplicated opportunity backlog, synthetic HU/EN Email Concierge benchmark, frozen baseline and candidate scorecard, accepted/rejected experiment ledger and measured impact; no private content or changes to safety controls.",
       "priority": "High",
       "sprint": "Future Backlog",
       "milestone": "Mission Control M9/M10",
@@ -3800,7 +3800,7 @@
       "dependency": "Mission Control M0–M8; Guardian QA",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-29 owner-requested roadmap entry only. #1397 https://github.com/zsoltandmonika-cloud/berlet-app/issues/1397; scope CR-011 sh9/ask-lena/mission-control/SCOPE.md. Existing P0 order unchanged. No model selection, install, new costs, production deployment or automatic safety-policy changes."
+      "notes": "2026-12-29 owner-requested roadmap entry only. #1397 https://github.com/zsoltandmonika-cloud/berlet-app/issues/1397; scope CR-011 sh9/ask-lena/mission-control/SCOPE.md. Existing P0 order unchanged. No model selection, install, new costs, production deployment or automatic safety-policy changes.\n2027-01-02: owner-requested Continuous Evolution extension CR-013, proactive SHO improvement and self-improvement of approved prompts/workflows; first proposed benchmark Rebel Smart Reply #1543. Existing #1400 recovery dependency, zero-extra-credit pilot, P0 ordering and release gates unchanged. Documentation only."
     },
     {
       "id": "SHO-MC-AIR-001",
@@ -4568,6 +4568,12 @@
       "version": "SHO-MC-AIR-001 · next Mission Control development",
       "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
       "change": "Owner reports execution not working. #1400 and CR-012: recover live Mission Control first, adaptive model/effort routing and premium provider-backed usage/reset dashboard next. No runtime, other P0, spending or release changes."
+    },
+    {
+      "date": "2027-01-02",
+      "version": "SHO-RSI-001 / CR-013 · Léna & Lilli Continuous Evolution",
+      "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
+      "change": "Owner-requested proactive improvement loop and Email Concierge first quality benchmark. Backlog, no implementation or schedule activation. #1397; scope CR-013; candidate #1543."
     }
   ],
   "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
