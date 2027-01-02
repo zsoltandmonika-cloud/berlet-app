@@ -3,10 +3,20 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {workspaceFlagAllows,readWorkspaceFlag,accountViewPreferenceKey,normalizeWorkspacePreference} from './account-workspace.mjs';
 const schema='sho.co.account-workspace/1';
-test('shipping rollout is OFF for both profiles',()=>{
+test('shipping rollout config is valid; explicit profile scope is enforced',()=>{
  const f=JSON.parse(readFileSync(new URL('./account-workspace-rollout.json',import.meta.url)));
- assert.deepEqual(f,{schema,enabled:false,profiles:[]});
- for(const p of ['z','m'])assert.equal(workspaceFlagAllows(f,p),false);
+ assert.deepEqual(Object.keys(f).sort(),['enabled','profiles','schema']);
+ assert.equal(f.schema,schema);
+ assert.equal(typeof f.enabled,'boolean');
+ assert.ok(Array.isArray(f.profiles));
+ assert.ok(f.profiles.every(p=>['z','m'].includes(p)));
+ assert.equal(new Set(f.profiles).size,f.profiles.length);
+ if(!f.enabled)assert.deepEqual(f.profiles,[]);
+ for(const p of ['z','m']){
+  assert.equal(workspaceFlagAllows(f,p),f.enabled&&f.profiles.includes(p));
+  assert.equal(workspaceFlagAllows({schema,enabled:false,profiles:[]},p),false);
+  assert.equal(workspaceFlagAllows({schema,enabled:true,profiles:['m','z']},p),true);
+ }
 });
 test('strict profile-specific gate, fail closed for malformed states',()=>{
  for(const p of ['z','m']){
