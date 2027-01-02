@@ -164,3 +164,11 @@ test('pack 06 exact domain PNG logos and dimensions',()=>{
  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
  }
 });
+
+
+test('pack 07 exact domain PNG logos and dimensions',()=>{
+ for(const [d,key] of [["gerillaoneletrajz.hu","gerilla"],["fittkontroll.hu","fittkontroll"],["divatekszerbolt.hu","divatekszerbolt"],["activefibershake.com","activefibershake"],["napibio.hu","napibio"],["ps-bpo.com","psbpo"],["hireright.com","hireright"],["gevernova.com","gevernova"],["mail.molmove.com","molmove"],["datakepzes.hu","datakepzes"],["formaflow.hu","formaflow"],["ringadance.eu","ringadance"],["kollarkata.hu","kollarkata"]]){
+ const b=senderBrandForDomain(d);assert.equal(b?.key,key,d);assert.equal(senderBrand('news@'+d)?.key,key);assert.equal(senderBrand('Brand <news@'+d+'>',{rawHeader:true})?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo/);const bytes=Buffer.from(b.src.split(',')[1],'base64');assert.equal(bytes.readUInt32BE(16),128);assert.equal(bytes.readUInt32BE(20),128);
+ for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
+ }
+});
