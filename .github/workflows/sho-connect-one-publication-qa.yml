@@ -30,7 +30,7 @@ jobs:
           node --check healthhub/guardian/guardian-bkk-grand-handoff-v1.js
           node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/sho-session-reader.test.mjs
           node --test sh9/connect-one/sender-brand-v1.test.mjs sh9/connect-one/mail-open-read-v1.test.mjs
-          node --test sh9/connect-one/account-order.test.mjs
+          node --test sh9/connect-one/account-order.test.mjs sh9/connect-one/account-workspace.test.mjs
           node --test sh9/connect-one/mail-delete-client.test.mjs sh9/connect-one/mail-full-compose.test.mjs sh9/connect-one/mail-existing-draft-editor.test.mjs
           node --test sh9/connect-one/mail-assisted-reply-v1.test.mjs sh9/connect-one/mail-reply-gateway.test.mjs sh9/connect-one/mail-smart-compose.test.mjs
           node --test sh9/ask-lena/shared-task/controller.test.mjs

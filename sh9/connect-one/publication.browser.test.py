@@ -80,6 +80,8 @@ try:
         cid="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
         cid2="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
         order_fixture_mode=False
+        workspace_fixture_mode=False
+        workspace_enabled=False
         default_fixture_mode=False
         annual_agenda_fixture=False
         calendar_create_fixture=False
@@ -97,7 +99,9 @@ try:
         def authenticated_route(route):
             url=route.request.url
             if url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
-                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,calendarFullEditEnabled:"+str(calendar_create_fixture).lower()+",apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,mailWindowSearchEnabled:"+str(workspace_fixture_mode).lower()+",calendarFullEditEnabled:"+str(calendar_create_fixture).lower()+",apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+            elif url.split("?",1)[0].endswith("/connect-one/account-workspace-rollout.json"):
+                route.fulfill(content_type="application/json",body=json.dumps({"schema":"sho.co.account-workspace/1","enabled":workspace_enabled,"profiles":["m","z"] if workspace_enabled else []}))
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
@@ -164,9 +168,17 @@ try:
                         data.update({"gmailLabel":b["gmailLabel"],"data":(42 if mail_unread["value"] else 41) if b["gmailLabel"]=="INBOX" else 0})
                     else:
                         data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
+                elif b["kind"]=="outlook-folder-tree":
+                    assert workspace_fixture_mode and b["provider"]=="outlook" and b["connectionId"]==cid2
+                    action=b["folderTreeAction"]
+                    assert action["action"]=="list"
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    tree={None:[{"folder":"id:InboxFixture=","name":"Beérkezett üzenetek","unread":7,"children":1},{"folder":"id:BankFixture=","name":"Bank","unread":99,"children":0}],
+                          "id:InboxFixture=":[{"folder":"id:InvoicesFixture=","name":"Számlák","unread":200,"children":0}]}
+                    data={"accountKey":key,"profile":profile_value,"kind":"outlook-folder-tree","data":{"complete":True,"rows":tree.get(action["parent"],[])}}
                 elif b["kind"]=="folder-count":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"folder-count","folder":b["folder"],"data":0}
+                    data={"accountKey":key,"profile":profile_value,"kind":"folder-count","folder":b["folder"],"data":7 if workspace_fixture_mode and b["folder"]=="inbox" else 0}
                 elif b["kind"]=="reply-target":
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":"m","kind":"reply-target","messageId":b["messageId"],"targets":["photos@onedrive.com"]}
@@ -197,8 +209,9 @@ try:
                             if b["window"]["start"]<=start<b["window"]["end"]:
                                 rows.append({**item,"id":event_id,"title":title,"start":start,"end":event_day+("T16:00:00Z" if event_id=="boundary" else "T11:00:00Z")})
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
-                    if kind=="mail" and b["provider"]=="gmail":data["gmailLabel"]="INBOX"
+                    if kind=="mail" and b["provider"]=="gmail":data["gmailLabel"]=b.get("gmailLabel","INBOX")
                     elif kind=="mail" and "folder" in b:data["folder"]=b["folder"]
+                    if kind=="mail" and b.get("mailRecent"):data["nextPageToken"]=None
                 else:
                     raise AssertionError(b)
                 route.fulfill(status=200,headers=headers,content_type="application/json",body=json.dumps(data))
@@ -729,6 +742,56 @@ try:
         default_fixture_mode=False
         order_fixture_mode=False
         print("PASS private calendar default for both profiles, explicit filters, navigation, reopen and unmatched fallback")
+        # Enabled workspace is an account-only route. The home and launcher
+        # Inbox aggregate are unchanged, and OFF restores the old route.
+        order_fixture_mode=True
+        workspace_fixture_mode=True
+        workspace_enabled=True
+        mail_deleted["value"]=False
+        mail_unread["value"]=True
+        for profile_code in ("m","z"):
+            wc=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+            wc.add_init_script("localStorage.setItem('hh-profile',"+json.dumps(profile_code)+");localStorage.setItem('sh9-language-v1','hu');")
+            wc.route("**/*",authenticated_route)
+            wp=wc.new_page()
+            begin=len(calls)
+            wp.goto(base+"/sh9/connect-one/live.html?officeView=mail")
+            tiles=wp.locator(".co-luxury-account-tile")
+            expect(tiles).to_have_count(2)
+            expect(tiles.nth(1).locator(".co-luxury-account-count")).to_have_text("7")
+            expect(wp.locator(".co-inbox-preview")).to_be_visible()
+            assert wp.locator(".co-account-workspace").count()==0
+            assert not any(c.get("kind")=="outlook-folder-tree" for c in calls[begin:])
+            badge=wp.evaluate("(p)=>JSON.parse(sessionStorage.getItem('sho-connect-one-launcher-unread-v1:'+p))",profile_code)
+            assert badge["count"]==49 and badge["profile"]==profile_code,badge
+            tiles.nth(1).click()
+            expect(wp.locator(".co-account-workspace")).to_be_visible()
+            expect(wp.locator(".aw-mail-pane .co-signature-mail-row")).to_be_visible()
+            folder=wp.locator('.aw-hit[data-folder="id:InvoicesFixture="]')
+            expect(folder).to_be_visible(timeout=20000)
+            expect(folder.locator(".aw-count")).to_have_text("200")
+            assert wp.locator(".co-luxury-account-tile").count()==0
+            folder.click()
+            expect(wp.locator(".aw-mail-pane h2")).to_have_text("Számlák")
+            assert any(c.get("kind")=="mail" and c.get("folder")=="id:InvoicesFixture=" and c.get("profile")==profile_code and c.get("connectionId")==cid2 for c in calls[begin:])
+            assert all(c.get("profile")==profile_code and c.get("connectionId")==cid2 for c in calls[begin:] if c.get("kind")=="outlook-folder-tree")
+            assert not any(c.get("kind")=="mail-action" for c in calls[begin:])
+            badge2=wp.evaluate("(p)=>JSON.parse(sessionStorage.getItem('sho-connect-one-launcher-unread-v1:'+p))",profile_code)
+            assert badge2["count"]==49
+            assert wp.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            wp.get_by_role("button",name="Vissza a fiókokhoz",exact=True).click()
+            expect(tiles).to_have_count(2)
+            expect(tiles.nth(1).locator(".co-luxury-account-count")).to_have_text("7")
+            workspace_enabled=False
+            tiles.nth(1).click()
+            expect(wp.locator(".co-mail-paged-view")).to_be_visible()
+            assert wp.locator(".co-account-workspace").count()==0
+            wc.close()
+            workspace_enabled=True
+        workspace_enabled=False
+        workspace_fixture_mode=False
+        order_fixture_mode=False
+        print("PASS account-only workspace, both profiles, exact folder route, unchanged Inbox badge and production OFF fallback")
         # Annual agenda: successive bounded requests, continuous scroll, deduplicated overlap, exact end.
         annual_agenda_fixture=True
         annual_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
