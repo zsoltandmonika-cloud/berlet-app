@@ -1,3 +1,4 @@
+import {createAiPresenceWave} from './mail-ai-presence-wave.mjs?v=20270102-glass3';
 import {makeComposeRequest,checkComposeResponse,reviewComposeDraft,COMPOSE_CONSENT} from './mail-smart-compose.mjs';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs';
 // Candidate only. Caller must supply a verified, separate new-mail transport,
@@ -7,10 +8,11 @@ export function attachSmartComposeDialog({root,canEdit,insert,generateDraft,avai
  const doc=root.ownerDocument,win=doc.defaultView,tr=(hu,english)=>en?english:hu;
  const node=(tag,text='',cls='')=>{const el=doc.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
  const button=(text)=>{const b=node('button',text);b.type='button';return b};
- const launch=button(tr('Levél írása Lénával','Write with Léna'));launch.className='co-reply-launch';launch.setAttribute('aria-haspopup','dialog');
- const dialog=node('dialog','','co-reply-dialog');if(typeof dialog.showModal!=='function')throw Error('unavailable');
- const head=node('header'),brand=node('div'),heading=node('h2','Léna · Smart Compose');heading.id='co-smart-compose-heading';dialog.setAttribute('aria-labelledby',heading.id);
- brand.append(heading,node('small',tr('Csak levéljavaslat. A küldésről te döntesz.','Draft only. You decide when to send.')));head.append(brand);
+ const spark=()=>{const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),p=doc.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d','M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7');svg.append(p);return svg};
+ const launch=button(tr('Levél írása Lénával','Write with Léna'));launch.prepend(spark());launch.className='co-reply-launch';launch.setAttribute('aria-haspopup','dialog');
+ const dialog=node('dialog','','co-reply-dialog co-ai-dialog');dialog.dataset.aiMode='compose';if(typeof dialog.showModal!=='function')throw Error('unavailable');
+ const head=node('header'),brand=node('div'),heading=node('h2','Smart Compose by Léna');heading.id='co-smart-compose-heading';dialog.setAttribute('aria-labelledby',heading.id);
+ brand.append(heading,node('small',tr('Csak levéljavaslat. A küldésről te döntesz.','Draft only. You decide when to send.')));brand.className='co-ai-brand';const aiMark=spark();aiMark.classList.add('co-ai-mark');const uiVersion=node('span','UI 2.0','co-ai-version');uiVersion.title=tr('A kezelőfelület verziója','Interface version');const titleRow=node('div','','co-ai-title-row');heading.before(titleRow);titleRow.append(heading,createAiPresenceWave(doc));head.append(aiMark,brand,uiVersion);
  const panel=node('div','','co-reply-panel'),status=node('p','','co-reply-status');status.setAttribute('role','status');
  function field(name,label,max,rows){const wrap=node('label',label),input=node('textarea');input.name=name;input.maxLength=max;input.rows=rows;input.autocomplete='off';wrap.append(input);return {wrap,input}}
  const prompt=field('instruction',tr('Miről szóljon a leveled?','What should your email say?'),1200,3),review=field('preview',tr('Szerkeszthető levéljavaslat','Editable draft'),2000,5);
@@ -22,7 +24,7 @@ export function attachSmartComposeDialog({root,canEdit,insert,generateDraft,avai
  const speech=node('div','','co-reply-speech'),mic=button(tr('Diktálás','Dictate')),speechLanguage=button(''),speechStatus=node('small');speechStatus.setAttribute('role','status');speech.append(mic,speechLanguage,speechStatus);
  const notice=node('small',tr('A Készítés vagy Finomítás gomb jóváhagyja az utasítás és a kiválasztott javaslat OpenAI API-feldolgozását. Ne adj meg érzékeny vagy azonosító adatot. Biztonsági adatmegőrzés általában legfeljebb 30 nap.','Generate or Refine authorizes OpenAI API processing of the instruction and selected draft. Do not enter sensitive or identifying data. Abuse-monitoring retention may generally last up to 30 days.'));
  const result=node('section','','co-reply-result'),warnings=node('p','','co-reply-warnings'),approval=node('label',tr('Ellenőriztem a levéljavaslat tényállításait és vállalásait.','I reviewed the draft facts and commitments.')),confirm=node('input');confirm.type='checkbox';approval.prepend(confirm);result.append(review.wrap,warnings,approval);result.hidden=true;
- const footer=node('footer'),cancel=button(tr('Mégse','Cancel')),generate=button(tr('Készítés','Generate')),apply=button(tr('Beillesztés','Insert'));apply.hidden=true;footer.append(cancel,generate,apply);
+ const footer=node('footer'),cancel=button(tr('Mégse','Cancel')),generate=button(tr('Készítés','Generate')),apply=button(tr('Beillesztés','Insert'));apply.hidden=true;cancel.dataset.replyAction='cancel';generate.dataset.replyAction='generate';apply.dataset.replyAction='insert';const generateLabel=node('span');generate.replaceChildren(spark(),generateLabel);footer.append(cancel,generate,apply);
  panel.append(prompt.wrap,speech,notice,settings,result,status);dialog.append(head,panel,footer);
  let turn=null,pending=false,listening=false,request=null,checked=null,blocked=false;
  const active=()=>root.isConnected&&canEdit()&&available()===true&&!signal.aborted;
@@ -30,7 +32,8 @@ export function attachSmartComposeDialog({root,canEdit,insert,generateDraft,avai
  let voice;
  function sync(){
   launch.disabled=!active();generate.disabled=!openActive()||pending||listening||blocked||!prompt.input.value.trim()||(!result.hidden&&!review.input.value.trim());
-  generate.textContent=pending?tr('Készül…','Drafting…'):result.hidden?tr('Készítés','Generate'):tr('Finomítás','Refine');
+  dialog.dataset.aiBusy=String(pending);
+  generateLabel.textContent=pending?tr('Készül…','Drafting…'):result.hidden?tr('Készítés','Generate'):tr('Finomítás','Refine');
   apply.hidden=result.hidden;apply.disabled=!openActive()||pending||listening||blocked||!checked||!confirm.checked||checked.draft!==review.input.value.trim();
   for(const field of [prompt.input,review.input,language,tone,length,confirm])field.disabled=pending;
   voice?.sync();
