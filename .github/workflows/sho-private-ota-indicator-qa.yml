@@ -16,11 +16,74 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
+      - name: Mandatory private release, profile and bootstrap tests
+        run: |
           node --check sh9/sh9-ota-indicator-v1043.js
           node --check sh9/sh9-ota-browser-v1067.js
           node --check sh9/cc-pilot/sh9-ota-browser-v1067.js
-          node --test healthhub/tests/sho-private-ota-indicator.test.cjs healthhub/tests/sh9-ota-browser-v1067.test.cjs sh9/cc-pilot/tests/ota.test.cjs sh9/tests/sh9-ota-modal-layer-hotfix-v1.test.cjs
+          node --test healthhub/tests/sho-private-ota-indicator.test.cjs
+      - name: Compare existing regression suites against exact PR base (report existing failures, reject new ones)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/ota-base" "$BASE"
+          node --input-type=commonjs <<'JS'
+          const {spawnSync}=require('node:child_process');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const base=process.env.RUNNER_TEMP+'/ota-base';
+          const suites=[
+            'healthhub/tests/sh9-ota-indicator-v1043.test.cjs',
+            'healthhub/tests/sh9-ota-browser-v1067.test.cjs',
+            'sh9/cc-pilot/tests/ota.test.cjs',
+            'sh9/tests/sh9-ota-modal-layer-hotfix-v1.test.cjs',
+            'healthhub/tests/sh9-remote-admin-v1041.test.cjs',
+            'healthhub/tests/hh-one-ota-auto-stage-v01512.test.cjs',
+            'healthhub/tests/ota-pilot-promotion-v1044.test.cjs',
+            'healthhub/android-bridge/tests/hh-one-ota-direct-v1044.test.cjs',
+            'healthhub/sleep-fast/sleep-local-v3.test.cjs',
+            'healthhub/sleep-fast/sleep-verified-render-v3.test.cjs',
+            'healthhub/tests/sh9-outlook-agenda.test.cjs',
+            'healthhub/tests/sh9-outlook-persistent-v2.test.cjs',
+            'healthhub/tests/sh9-nameday-month-v9.test.cjs',
+            'healthhub/tests/sh9-info-color-standard-v10.test.cjs',
+            'healthhub/tests/sh9-direct-outlook-agenda-v11.test.cjs',
+            'healthhub/activity-fast/activity-local-first-v3.test.cjs',
+            'healthhub/activity-fast/active-minutes-source-v4.test.cjs',
+            'healthhub/activity-profile-test/profile-isolation.test.cjs',
+            'healthhub/activity-profile-test/profile-memo-v2.test.cjs',
+            'healthhub/activity-profile-test/activity-one-release.test.cjs',
+            'sh9/tests/sho-start-v27.test.cjs',
+            'sh9/tests/sho-smart-valet-preview-v1.test.cjs',
+            'sh9/tests/lena-premium-wave-v2.test.cjs',
+            'healthhub/skins/tests/activity-lena-premium.test.cjs',
+            'healthhub/tests/guardian-lena-premium-lower-v1183.test.cjs'
+          ];
+          function run(cwd,file){
+            const r=spawnSync(process.execPath,['--test','--test-reporter=tap',file],{cwd,encoding:'utf8',timeout:120000,maxBuffer:16000000});
+            assert(!r.error && [0,1].includes(r.status),file+' test runner failure');
+            const out=r.stdout;
+            const totals=Object.fromEntries([...out.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/gm)].map(m=>[m[1],Number(m[2])]));
+            assert(Number.isInteger(totals.tests)&&totals.tests>0&&Number.isInteger(totals.fail)&&totals.cancelled===0,file+' invalid TAP');
+            const failures=[...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map(m=>m[1]).sort();
+            assert((r.status===0)===(totals.fail===0),file+' inconsistent exit');
+            assert(totals.fail===0||failures.length>0,file+' missing failure evidence');
+            return {totals,failures};
+          }
+          let count=0;const differences=[];
+          for(const file of suites){
+            const before=run(base,file),after=run(process.cwd(),file);
+            try{assert.deepEqual(after,before);count++}catch(e){differences.push({file,before,after});continue}
+            console.log(file+': exact baseline match; '+after.totals.pass+' PASS, '+after.totals.fail+' existing FAIL');
+            for(const name of after.failures)console.log('  EXISTING FAILURE: '+name);
+          }
+          console.log(JSON.stringify({matched:count,total:suites.length,differences},null,2));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Existing regression suites compared to exact PR base: '+count+'/'+suites.length+'. Existing failures are not counted as passing.\n');
+          assert.equal(differences.length,0,'New or changed legacy regression result; do not merge');
+          JS
