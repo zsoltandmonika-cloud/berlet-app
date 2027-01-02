@@ -212,6 +212,13 @@ class Fixture:
         assert payload["provider"] == self.provider and payload["connectionId"] == CID
         assert operation in ("snapshot", "mail-full-send")
         kind = payload.get("kind", operation)
+        if kind == "outlook-folder-tree":
+            # The new read-only folder tree is independent of the assisted reply
+            # lifecycle. Keep the existing message-action assertions unchanged.
+            assert operation == "snapshot" and self.provider == "outlook"
+            assert payload["folderTreeAction"] == {"action":"list","parent":None}
+            return dict(accountKey=self.key, profile=self.profile, kind=kind,
+                        data=dict(complete=True, rows=[]))
         self.calls.append(kind)
         result = dict(accountKey=self.key, profile=self.profile, kind=kind)
         for key in ("folder", "gmailLabel"):
