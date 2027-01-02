@@ -25,7 +25,7 @@ export function readFolderPreferences(storage,key){
 export function createSignatureFolderTree({owner,profile,account,storage,en=false,request,onOpen,onManage,isActive=()=>true,icon,doc=document}){
  const tr=(hu,english)=>en?english:hu,make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-signature-folders'),key=folderPreferenceKey(owner,profile,account),prefs=readFolderPreferences(storage,key);
- const current=()=>root.isConnected&&isActive(),branches=new Map(),known=new Map(),pending=new Map();
+ let disposed=false,restoreBudget=12;const current=()=>!disposed&&root.isConnected&&isActive(),branches=new Map(),known=new Map(),pending=new Map(),failed=new Set();
  let editing=false,loaded=false,selected=null;
  const pref=id=>prefs.get(id)??{};
  const persist=(id,value)=>{if(!current())return;const clean=normalizeFolderPreference(value);
@@ -35,7 +35,7 @@ export function createSignatureFolderTree({owner,profile,account,storage,en=fals
  const title=make('span',tr('Mappák','Folders'),'co-sf-title'),toolbar=make('div','','co-sf-toolbar');
  const studio=decorate(button('',()=>{editing=!editing;studio.setAttribute('aria-pressed',String(editing));draw()},'co-sf-control co-sf-studio'),'settings');
  studio.title=tr('Mappanézet szerkesztése','Edit folder view');studio.setAttribute('aria-label',studio.title);studio.setAttribute('aria-pressed','false');
- const refresh=decorate(button('',()=>void load(null,[],true),'co-sf-control'),'refresh');refresh.title=tr('Mappák frissítése','Refresh folders');refresh.setAttribute('aria-label',refresh.title);
+ const refresh=decorate(button('',()=>{if(pending.size)return;restoreBudget=12;branches.clear();known.clear();failed.clear();draw();void load(null,[],true)},'co-sf-control'),'refresh');refresh.title=tr('Mappák frissítése','Refresh folders');refresh.setAttribute('aria-label',refresh.title);
  toolbar.append(title,studio,refresh);
  const quick=make('div','','co-sf-quick'),tree=make('div','','co-sf-tree'),status=make('p','','co-sf-status');status.setAttribute('role','status');
  const editor=make('div','','co-sf-editor');editor.hidden=true;
@@ -94,7 +94,7 @@ export function createSignatureFolderTree({owner,profile,account,storage,en=fals
    row.onclick=()=>{if(held){held=false;return}open(f)};
    line.append(row);if(editing){const edit=button('⋯',()=>openEditor(f,parent),'co-sf-control co-sf-edit');edit.setAttribute('aria-label',tr('Szerkesztés: ','Edit: ')+f.name);line.append(edit)}
    item.append(line);
-   if(expanded){if(branches.has(f.folder))item.append(drawBranch(f.folder,[...ancestors,f.folder],depth+1));else if(depth<8)item.append(make('p',tr('Almappák betöltése…','Loading subfolders…'),'co-sf-status'))}
+   if(expanded){if(branches.has(f.folder))item.append(drawBranch(f.folder,[...ancestors,f.folder],depth+1));else if(depth<8){const retry=button(failed.has(f.folder)?tr('Almappák újrapróbálása','Retry subfolders'):tr('Almappák betöltése','Load subfolders'),()=>void load(f.folder,[...ancestors,f.folder]),'co-sf-manage');retry.disabled=pending.has(f.folder);item.append(retry)}}
    list.append(item);
   }return list;
  }
@@ -117,17 +117,17 @@ export function createSignatureFolderTree({owner,profile,account,storage,en=fals
    const action={action:'list',parent},data=projectFolderTreeResult(action,await request(action,controller.signal));
    if(!current()||controller.signal.aborted)return;
    const rows=data.rows.filter(f=>!ancestors.includes(f.folder)&&f.folder!==parent);
-   branches.set(parent,{rows,complete:data.complete});known.clear();for(const b of branches.values())for(const f of b.rows)known.set(f.folder,f);
+   failed.delete(parent);branches.set(parent,{rows,complete:data.complete});known.clear();for(const b of branches.values())for(const f of b.rows)known.set(f.folder,f);
    loaded=true;draw();status.textContent=data.complete?'':tr('Részleges mappalista.','Partial folder list.');
    if(parent===null&&!rows.length)status.textContent=tr('Nincs mappa.','No folders.');
-  }catch{if(current())status.textContent=tr('A mappák nem érhetők el. Frissítsd a listát.','Folders unavailable. Refresh the list.')}
-  finally{pending.delete(parent)}
+  }catch{if(current()){failed.add(parent);status.textContent=tr('A mappák nem érhetők el. Frissítsd a listát.','Folders unavailable. Refresh the list.')}}
+  finally{pending.delete(parent);if(current())draw()}
   if(!current())return;
   // Only restore explicitly expanded branches; never traverse closed subtrees.
   for(const f of (branches.get(parent)?.rows??[])){
    if(!current())break;
-   if(f.children>0&&isExpanded(f,parent)&&!pref(f.folder).hidden&&!ancestors.includes(f.folder)&&ancestors.length<8)await load(f.folder,[...ancestors,f.folder]);
+   if(f.children>0&&isExpanded(f,parent)&&!pref(f.folder).hidden&&!ancestors.includes(f.folder)&&ancestors.length<8&&restoreBudget>0&&!branches.has(f.folder)){restoreBudget--;await load(f.folder,[...ancestors,f.folder])}
   }
  }
- return {root,load:()=>load(),loaded:()=>loaded,dispose:()=>{for(const c of pending.values())c.abort();pending.clear()}};
+ return {root,load:()=>load(),loaded:()=>loaded,dispose:()=>{disposed=true;for(const c of pending.values())c.abort();pending.clear()}};
 }
