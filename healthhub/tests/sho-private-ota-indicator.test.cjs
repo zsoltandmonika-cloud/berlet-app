@@ -10,7 +10,7 @@ const publicOta=JSON.parse(read('healthhub/data/bridge-ota.json'));
 const privateOta=JSON.parse(read('healthhub/data/bridge-private-ota.json'));
 const scripts=['sh9/sh9-ota-indicator-v1043.js','sh9/sh9-ota-browser-v1067.js','sh9/cc-pilot/sh9-ota-browser-v1067.js'];
 const privatePage='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/private-ota.html';
-const install='healthhubconnect://settings?ota=install',check='healthhubconnect://settings?ota=check';
+const install='healthhubconnect://settings?ota=install',check='healthhubconnect://settings?ota=check',settings='healthhubconnect://settings';
 function scene(script,{build=76,owner='zsolt',advertisement=privateOta,age=0,publicRelease=publicOta}={}){
  const native=script===scripts[0],now=Date.now(),handlers={},events={},timers=[],calls=[];
  const ids=['sh9OtaIndicatorV1043','sh9OtaStateV1043','sh9OtaManualV1044','sh9OtaManualCloseV1044','sh9OtaManualStatusV1044','sh9OtaManualSettingsV1044','sh9OtaManualApkV1044','sh9OtaDeviceSelectV1067','sh9OtaRefreshV1067','sh9OtaConnectVaultV1067'];
@@ -42,7 +42,7 @@ test('public signed Build 76 bootstrap remains unchanged; private marker has no 
  assert.deepEqual(privateOta.rolloutProfiles,['zsolt','monika']);
  const home=read('sh9/index.html');
  assert.match(home,/sh9-ota-indicator-v1043\.js\?v=1067-native-only-1070-private-ota/);
- assert.match(home,/cc-pilot\/sh9-ota-browser-v1067\.js\?v=1067-browser-evidence-1070-private-ota/);
+ assert.match(home,/cc-pilot\/sh9-ota-browser-v1067\.js\?v=1067-browser-evidence-1071-private-handoff/);
 });
 for(const script of scripts){
  test(script+': both profiles and bridge Builds 76/77 see Build 78 via existing indicator, never a direct APK',async()=>{
@@ -51,12 +51,25 @@ for(const script of scripts){
    const el=s.elements.sh9OtaIndicatorV1043;
    assert.equal(el.dataset.state,'update');
    assert.match(s.elements.sh9OtaStateV1043.textContent,/0\.15\.51/);
-   assert.equal(el.href,script===scripts[0]?privatePage:check);
-   s.handlers['sh9OtaIndicatorV1043:click']({preventDefault(){throw Error('must use existing link')}});
-   s.timers.find(t=>t.ms===1800).fn();
+   assert.equal(el.href,script===scripts[0]?privatePage:settings);
+   let prevented=false;
+   s.handlers['sh9OtaIndicatorV1043:click']({preventDefault(){prevented=true}});
+   if(script===scripts[0]){
+    assert.equal(prevented,false);
+    s.timers.find(t=>t.ms===1800).fn();
+   }else{
+    assert.equal(prevented,true,'private browser tap must not navigate to the public checker');
+    assert.equal(s.elements.sh9OtaManualV1044.hidden,false);
+    assert.match(s.elements.sh9OtaManualSettingsV1044.textContent,/Privát HH One frissítő/);
+    assert.match(s.elements.sh9OtaManualStatusV1044.textContent,/0\.15\.51/);
+    assert.match(s.elements.sh9OtaManualStatusV1044.textContent,/Privát HH One frissítés/);
+    assert.notEqual(s.elements.sh9OtaManualSettingsV1044.href,check);
+    assert.notEqual(s.elements.sh9OtaManualSettingsV1044.href,install);
+    assert.equal(s.timers.some(t=>t.ms===1800),false);
+   }
    assert.equal(s.elements.sh9OtaManualApkV1044.hidden,true);
    assert.equal(s.elements.sh9OtaManualApkV1044.href,'#');
-   assert.equal(s.elements.sh9OtaManualSettingsV1044.href,script===scripts[0]?privatePage:check);
+   assert.equal(s.elements.sh9OtaManualSettingsV1044.href,script===scripts[0]?privatePage:settings);
    assert.equal(s.calls.filter(c=>c.url.includes('bridge-private-ota.json')).length,1);
    assert.equal(s.calls.filter(c=>c.url.includes('/2/files/download')).length,script===scripts[0]?0:2);
   }
