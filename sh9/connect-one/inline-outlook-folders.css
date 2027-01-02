@@ -1,0 +1,19 @@
+/* Inline full-width folder rows; no split pane or new mail reader. */
+.co-inline-folders{width:100%;min-width:0}
+.co-inline-folder-toggle{list-style:none;cursor:pointer}
+.co-inline-folder-toggle::-webkit-details-marker{display:none}
+.co-inline-folder-toggle>svg:last-child{width:15px;height:15px;transition:transform .15s}
+.co-inline-folders:not([open]) .co-inline-folder-toggle>svg:last-child{transform:rotate(-90deg)}
+.co-inline-folder-list{min-width:0;padding:0 0 0 10px;border-left:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.co-inline-line{display:flex;align-items:center;min-width:0;border-bottom:1px solid color-mix(in srgb,var(--accent) 17%,transparent)}
+.co-inline-line>.co-inline-hit{flex:1;min-width:0;border:0;margin:0;padding-inline:3px}
+.co-inline-hit>svg{fill:currentColor;fill-opacity:.16;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.co-inline-branch{margin-left:12px;padding-left:9px;border-left:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.co-inline-edit-trigger{width:32px;height:44px;flex:none;border:0;background:transparent;color:var(--muted);display:grid;place-items:center}
+.co-inline-edit-trigger svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
+.co-inline-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;border:1px solid var(--edge);border-radius:8px}
+.co-inline-edit label{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0;font-size:12px}
+.co-inline-edit input[type=text]{min-width:0;max-width:100%;width:180px}
+.co-inline-edit input[type=color]{width:32px;height:30px}
+.co-inline-status:empty{display:none}
+.co-inline-manage{margin:4px 0;font-size:12px}
