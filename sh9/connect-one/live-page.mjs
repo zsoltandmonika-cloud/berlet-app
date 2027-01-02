@@ -1119,6 +1119,7 @@ async function boot(){
  const gear=button('',()=>{controller?.abort();epoch++;render()});gear.className='co-premium-settings';gear.setAttribute('aria-label',tr('Connect One beállítások','Connect One settings'));gear.title=tr('Beállítások','Settings');gear.append(folderIcon('settings'));
  const controls=node('div','','co-premium-controls');controls.append(gear,reload);tools.append(controls);
  main.replaceChildren(view);
+ let folderTreeReady=false;
  const active=[],palette=['#EA4335','#0078D4','#7B61A8','#34A853','#64748B'];
  const formatter=new Intl.NumberFormat(en?'en-GB':'hu-HU');
  const timeFormatter=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'});
@@ -1154,7 +1155,7 @@ async function boot(){
    onOpen:f=>{if(profile()!==p){stop();return}disposeFolderPanels();void snapshot(c,'mail',f.folder,2,'',false,undefined,{name:f.name,back:showMail})},
    onManage:()=>{disposeFolderPanels();showOutlookFolders(c)}});
   signatureFolderPanels.add(signatureTree);body.append(signatureTree.root,system);
-  card.ontoggle=()=>{if(card.isConnected){expandedAccounts.set(key,card.open);if(card.open&&!signatureTree.loaded())void signatureTree.load()}};
+  card.ontoggle=()=>{if(card.isConnected){expandedAccounts.set(key,card.open);if(folderTreeReady&&card.open&&!signatureTree.loaded())void signatureTree.load()}};
  }
  const shortcut=button('',()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'inbox',2,'',false,c.provider==='gmail'?'INBOX':undefined));
  shortcut.className='co-luxury-account-tile';shortcut.style.setProperty('--co-account',/^#[0-9a-f]{6}$/i.test(color??'')?color:palette[i%palette.length]);
@@ -1184,8 +1185,6 @@ async function boot(){
  };
  for(const a of active){await updateCount(a,a.c.provider==='gmail'?'INBOX':'inbox');if(!visible()||signal.aborted)return;}
  if(visible()&&!signal.aborted)saveLauncherUnread(unreadStorage,p,session,inboxCounts,active.length);
- // Fetch real folder metadata only for open Outlook accounts, after launcher counts.
- for(const a of active){if(!visible()||signal.aborted)return;if(a.card.open&&a.signatureTree&&!a.signatureTree.loaded())await a.signatureTree.load()}
  for(const a of active){
  if(LIVE_CONFIG.mailWriteEnabled===true){
  const result=await read(()=>api.mailIdentity(p,a.c,{signal}));
@@ -1251,6 +1250,12 @@ async function boot(){
    if(partial)preview.append(node('p',tr('Részleges előnézet: néhány fiók nem adott adatot.','Partial preview: some accounts did not return data.'),'co-caption'));
    previewStatus.remove();
    return true;
+  }).then(async previewOk=>{
+   // Do not add any folder-tree requests before the original Inbox badge,
+   // account metadata and preview reads. New folder counts never enter the badge.
+   if(previewOk!==true||!visible())return;
+   folderTreeReady=true;
+   for(const a of active){if(!visible())return;if(a.card.open&&a.signatureTree&&!a.signatureTree.loaded())await a.signatureTree.load()}
   });
  });
  }
