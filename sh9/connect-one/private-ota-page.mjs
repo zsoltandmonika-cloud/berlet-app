@@ -1,6 +1,9 @@
-import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {createExistingShoSessionReader,describeShoAuthStorage} from './sho-session-reader.mjs?v=20270102-storage-diagnostics';
+import {isShoNativeContext,nativeReauthEligible,createShoNativeReauth} from './sho-native-session-recovery.mjs?v=20270102-recovery';
 import {projectPrivateOtaOffer,projectPrivateOtaTicket,requestPrivateOtaTicket} from './private-ota-client.mjs';
 const status=document.getElementById('ota-status'),start=document.getElementById('ota-start'),ready=document.getElementById('ota-ready');
+const retry=document.getElementById('ota-retry'),login=document.getElementById('ota-login'),diagnostic=document.getElementById('ota-diagnostic');
+if(retry)retry.onclick=()=>location.reload();
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
 const decodePayload=token=>{try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}};
 const authKey='hh-guardian-family-auth-v785';
@@ -63,11 +66,33 @@ window.addEventListener('sho-private-ota-offer',async event=>{
 async function boot(){
  const cfg=window.HH_CENTRAL_VAULT;
  if(!cfg?.enabled||cfg.supabaseUrl!=='https://vhsrupphzcjkdrusonzh.supabase.co'||!cfg.publishableKey||!window.supabase?.createClient||!profile())throw Error('setup');
- const client=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:authKey,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
- const read=createExistingShoSessionReader({client,currentProfile:profile,decodePayload});
+ const nativeContext=isShoNativeContext(window);
+ const storageState=()=>describeShoAuthStorage(()=>localStorage.getItem(authKey));
+ const before=storageState();
+ const client=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:authKey,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,...(nativeContext?{flowType:'pkce'}:{})}});
+ let authFailure='missing';
+ const read=createExistingShoSessionReader({client,currentProfile:profile,decodePayload,onFailure:code=>{authFailure=code}});
  const owner=profile();
- const initial=await read(owner);
- if(!initial||invalidated)throw Error('auth');
+ const initial=await read(owner,{recover:true});
+ if(invalidated)return;
+ if(!initial){
+  const reasons={missing:'A HH One mentett SHO-munkamenete hiányzik.',expired:'A SHO-munkamenet lejárt, és nem sikerült megújítani.',rejected:'A szerver elutasította a mentett SHO-munkamenetet.',invalid:'A mentett SHO-munkamenet nem ellenőrizhető.',changed:'A profil vagy a munkamenet megváltozott.',temporary:'A SHO-bejelentkezés ellenőrzése átmenetileg nem sikerült.'};
+  status.textContent=reasons[authFailure]??reasons.temporary;
+  if(diagnostic){diagnostic.hidden=false;diagnostic.textContent='OTA-AUTH-'+authFailure.toUpperCase()+' · tároló: '+before+' → '+storageState()}
+  if(retry)retry.hidden=false;
+  if(login&&nativeContext&&nativeReauthEligible(authFailure)){
+   const reauth=createShoNativeReauth({client,profile:owner,currentProfile:profile,isNative:()=>isShoNativeContext(window),readExisting:read,navigate:url=>window.location.assign(url)});
+   login.hidden=false;
+   login.onclick=async()=>{
+    login.disabled=true;if(retry)retry.disabled=true;
+    const outcome=await reauth();
+    if(outcome==='recovered'){location.reload();return}
+    status.textContent=outcome==='launched'?'A Google-belépés után térj vissza a HH One-ba, majd nyisd meg újra a Privát HH One frissítést.':'A biztonságos belépés nem indult el. Próbáld újra.';
+    login.disabled=false;if(retry)retry.disabled=false;
+   };
+  }
+  return;
+ }
  identity={profile:owner,ownerId:initial.ownerId,sessionId:initial.sessionId};
  if(!currentSession()){invalidateSession();return}
  client.auth.onAuthStateChange((event,session)=>{
@@ -77,4 +102,4 @@ async function boot(){
  getSession=read;
  start.href='healthhubconnect://private-ota-start';start.removeAttribute('aria-disabled');status.textContent='A meglévő SHO-bejelentkezés ellenőrizve. A HH One alkalmazásban indítsd a keresést.';
 }
-boot().catch(()=>{status.textContent='A meglévő SHO-bejelentkezés szükséges. Nyisd meg a HH One alkalmazásból.'});
+boot().catch(()=>{status.textContent='A privát frissítő előkészítése nem sikerült. Próbáld újra a HH One alkalmazásban.';if(retry)retry.hidden=false});
