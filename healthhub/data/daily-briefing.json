@@ -1,212 +1,178 @@
 {
   "schemaVersion": 1,
-  "date": "2027-01-01",
-  "generatedAt": "2027-01-01T13:54:33+01:00",
-  "headline": "A reggel fő témái: More than 40 dead and dozens missing in Kashmir avalanche that buried village; 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
+  "date": "2027-01-02",
+  "generatedAt": "2027-01-02T12:34:15+01:00",
+  "headline": "A reggel fő témái: What we know about US and Israel's latest strikes on Iran; Analysis: Trump reignites Iran war and readies for fight with Congress",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
-        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country",
-        "BBC World: In pictures: World rings in new year with spectacular celebrations"
+        "BBC World: What we know about US and Israel's latest strikes on Iran",
+        "BBC World: Analysis: Trump reignites Iran war and readies for fight with Congress",
+        "BBC World: Watch: Moment strikes hit Iran, sending clouds of smoke into sky",
+        "BBC World: Cuba says drones targeted in US strikes were for 'defensive' use"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
-        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country"
+        "BBC World: What we know about US and Israel's latest strikes on Iran",
+        "BBC World: Analysis: Trump reignites Iran war and readies for fight with Congress",
+        "BBC World: Watch: Moment strikes hit Iran, sending clouds of smoke into sky"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
-        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country"
+        "BBC World: What we know about US and Israel's latest strikes on Iran",
+        "BBC World: Analysis: Trump reignites Iran war and readies for fight with Congress",
+        "BBC World: Watch: Moment strikes hit Iran, sending clouds of smoke into sky"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Sándor-palota: Baka András köztársasági elnök újévi köszöntője - Sándor-palota",
-        "| hvg.hu: Tóta W. Árpád: Magyarország rajthoz áll - | hvg.hu",
-        "Magyarország Kormánya: Magyar Péter Zalaszentbalázsról: Ez a veszteség az egész ország vesztesége - Magyarország Kormánya"
+        "Magyarország Kormánya: Így emeli az egészségügyi szakdolgozók fizetését a 2027-es bértábla - Magyarország Kormánya",
+        "Infostart: Szivacsként viselkedik most Magyarország, de van egy gond - Infostart",
+        "Euronews.com: Egész Magyarország gyászolja Barbarát, a lelőtt 9 éves roma lányt - Euronews.com"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Energy bills rise for millions as price cap jumps by 26%",
-        "BBC Business: Trump raises US auto tariffs on Canada in trade war escalation",
-        "BBC Business: Why has the US banned Chinese cars?"
+        "BBC Business: Energy bills rise for millions as price cap jumps by 26%"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
-      "items": [
-        "BBC Technology: Trump signs legislation to ban Chinese cars from US market"
-      ]
+      "items": []
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes (BBC World).",
-        "Figyelmi pont: Israeli strikes kill 13 Palestinians in Gaza, rescuers say (BBC World).",
-        "Figyelmi pont: Trump raises US auto tariffs on Canada in trade war escalation (BBC World)."
+        "Figyelmi pont: What we know about US and Israel's latest strikes on Iran (BBC World).",
+        "Figyelmi pont: Analysis: Trump reignites Iran war and readies for fight with Congress (BBC World).",
+        "Figyelmi pont: Watch: Moment strikes hit Iran, sending clouds of smoke into sky (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes"
+        "BBC World: What we know about US and Israel's latest strikes on Iran",
+        "BBC World: Analysis: Trump reignites Iran war and readies for fight with Congress"
       ]
     }
   ],
   "sources": [
     {
-      "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+      "title": "What we know about US and Israel's latest strikes on Iran",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/ck9ddqxx042do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-02"
+    },
+    {
+      "title": "Analysis: Trump reignites Iran war and readies for fight with Congress",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cmkggry0lkxgo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-02"
+    },
+    {
+      "title": "Watch: Moment strikes hit Iran, sending clouds of smoke into sky",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/videos/cw622nvrj0r2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-02"
+    },
+    {
+      "title": "Cuba says drones targeted in US strikes were for 'defensive' use",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c94ggked2rzjo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2027-01-01"
     },
     {
-      "title": "'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6d99l5721g3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "In pictures: World rings in new year with spectacular celebrations",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/crgjj845g0ewo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Israeli strikes kill 13 Palestinians in Gaza, rescuers say",
+      "title": "Israeli attacks kill 20 Palestinians in Gaza, medics and witnesses say",
       "publisher": "BBC World",
       "url": "https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2027-01-01"
     },
     {
-      "title": "Trump raises US auto tariffs on Canada in trade war escalation",
+      "title": "Myanmar rings in new year with Rain, the biggest K-pop act to perform since the coup",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cxr556j571y1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2027-01-01"
+      "url": "https://www.bbc.co.uk/news/articles/ck9ddqyqg8gwo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-02"
     },
     {
-      "title": "Actor Kiefer Sutherland facing charges in alleged assault on Uber driver",
+      "title": "Celebratory gunfire during Texas new year celebrations leaves one dead and eight hurt",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmwyynz2qyvlo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cre339210x1ko?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2027-01-01"
     },
     {
-      "title": "'The toughest year for Cubans' - BBC reports from Havana",
+      "title": "David Miliband warns of 'dangerous' 2027 for world with 'no-one really in charge'",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/videos/crx22yjz8q5eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/cr8661pglw9go?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-02"
     },
     {
-      "title": "Baka András köztársasági elnök újévi köszöntője - Sándor-palota",
-      "publisher": "Sándor-palota",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOZzdHczh0eVlBaGRpc0pQR2J4aFp2blc0MTFBaG9RVTgwS19lQnhZV3pmdDhGYlhHdUdRSTY3YU9kZVNkcUQwNkMzenM3TzB0d1J5TVhsc0Y5UkpreC1MU1gyWnJzYWNZcXEtRUh2S2dkaHQ0X3FLb0RhYXoxM00wbFRjNVI?oc=5",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Tóta W. Árpád: Magyarország rajthoz áll - | hvg.hu",
-      "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9JR3lGS3Fwd3RwaE9JSkF3V2RZWVlMeVVUOUZGYXg4dlZacFZINHkxaUdoc19wOV9lLTB1bmhwZi1tMGcwS0dobFNmNmNFLTVrSC1RcDRWcXU1bDZZZFNLLXBUa2hUY3RpdUtKT2w2YlpvN2MtNTliVEhQaw?oc=5",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Magyar Péter Zalaszentbalázsról: Ez a veszteség az egész ország vesztesége - Magyarország Kormánya",
+      "title": "Így emeli az egészségügyi szakdolgozók fizetését a 2027-es bértábla - Magyarország Kormánya",
       "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQTUdHRzFsUzdIcHJWS2VGWTVFc0JENjMycFdWelB0MmMxWjJxY2E4VjlnSXkzMU12bFpUTzRkZmRyNURST0E1ZGFYZ0FlN1l4TzYwM0s5S1d3WHk2YmNNTm9Tc2FHT2w5RUVWYm1Zd2pwSk15VzdqMHlJOW9ndWw0N3RDRkZMUkUzOUtlQmRiTFZOMGNXcTdGclVFUzZ5cUU?oc=5",
-      "publishedAt": "2026-12-31"
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQejJMOVlpMy0wQ2dVN1B0UjZrZk1oYjhFMDFyTGlPeE82dXZnek9lSWJpREctS2xhdzNMN2V5bDc3bFlXX1pUSFRNQXQtLUhGT2lySnhnWVFzYzROMlBJRHl1dGsxWDQ2S2VOREM1a1JWLXZWWUpaNGZhN3otZzFiWUVOb2JNaTFmV2NyR25ZZ292MjltaWxr?oc=5",
+      "publishedAt": "2027-01-02"
     },
     {
-      "title": "Balogh Ákos Gergely: Magyarország államformája: Abszolút Téboly - reakcio.hu",
+      "title": "Szivacsként viselkedik most Magyarország, de van egy gond - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOWGJWeHJhMDRmVzRiUF9nNTRTeEVTUXJYZlZvQ3NZUGNycGw3OUdBLXhsLXZXMGRQb0FtaEhuN0hpTlVtRlZ0R0FpajFxOVVZaEw4UWtYRTM1UjFJQUNmN3NHOE1mbDkxZFVxb3dxLUN6SmpuZU42dkNGeFdTbndzSm95WTlISC1kTkI1YVRqNVdQU2NoMlN5VHNVMVM?oc=5",
+      "publishedAt": "2027-01-01"
+    },
+    {
+      "title": "Egész Magyarország gyászolja Barbarát, a lelőtt 9 éves roma lányt - Euronews.com",
+      "publisher": "Euronews.com",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOMUVKTF9wdUo4dGVDLWVCM19jc2E1Y243ZlJQZ3EwMHRxUURKMU9tTEQtMlRZODFvbmJJa2dZQXNaam1fQW52RVBYZC1IU3RnV0ZHaFVuN3dyVkhtOG8xd2ZfREdOUzVnSnc2VlNIWTNYeTIxV2tSU3dLdl9PQ01iWlgzYnh5ZGJFY2Yydi1BVHE4MU9RSU5SaXZROEFScVJq?oc=5",
+      "publishedAt": "2027-01-01"
+    },
+    {
+      "title": "Gerzsenyi Gabriella: Az új Magyarország még csak 8,5 hónapos - reakcio.hu",
       "publisher": "reakcio.hu",
-      "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE14ZzUyUzl2UjV3N00zZy11S2EtdHUyX3NlZlhodENGaFB3NWV0WGhPaHJSaFREenowNlRyWFp6NHc5TV9LSG5hQUNyaTR1dU43M2ViWTM1Q2hLQ0EzcmhSelN5QnRkY2psbmF3TUpaTUpQalMyRDdlbg?oc=5",
-      "publishedAt": "2027-01-01"
+      "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxPaDlCN1AtTXo3cHh6czg1UEhGUTBtdTNEVGNNX0NTN08zcFFxS3o5Rzg2UXVaMG9rTVBDOElmc3l4NmppYVdMdkNXUDNEVU5KRTFiZWl1eGRycElDU1E3Z2tlMVQzdnR0dy1PRDJBMFRNQ19xRVd4NVhEZWJpRFNzNTNBaGotYURMdWRpclpKSkh1NnV3OXRsS2VUU3N2U19qbWx4R0lKRnROb3NoejFraUNXMTZncU1yT0k0dEQ3eG5Tb1VvZ0tySEtyT3VXQ2hFRjBqWld2Q1ZZZDM1Z0ZXWHJtN3MyVVJsMDZfZ1l5UFpkeGZaWlpsamtZcWgyWmhrZUhwNDhlN2Y4R195R0pJVjhR?oc=5",
+      "publishedAt": "2027-01-02"
     },
     {
-      "title": "Magyar Péter szerint a magyarok büszkék lehetnek magukra: \"Végre szabadon élünk\" - Vajdaság MA",
+      "title": "Fidesz-frakció: Lebénult Magyarország Külügyminisztériuma - Vajdaság MA",
       "publisher": "Vajdaság MA",
-      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOR0k0cm95ejRLN0RUMWF4ejNaUEppNmI4NmZ3RGlPN3Q2d3c1ZzJzQUtPb3g5X2UybmxtOEU1NHUxTndJLWdDWE5mM2plQ0IydUN3b2JGRU13NzZTWUdBcEliUjIxUHZfc0Y4UGtiejlOQXpiaEZlVWZkR2o2alJwU1UwRUZ3Nk15Q1pQNjdIb0c5WlduVDNqV3hweTJOMVV2YXVZYmV6UmdybWVnb3pwWHRlRmJfb2tWVEZ4RzBXTzM5SnBzV0JObQ?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNVWd0NS1UTEhqTlBCQXFNVzZkYjlrMXZERFZQdHRoYThhN2YyZjBWX0hPVjVFS25zNWdPVE1UNmp2bk43WG5XclQ0SVpPVjRXREl3MnFDTUNvbFprRTFNazItUWNFWGt3aHk0ZFRlcWFyQkYydEZvb1d4a3piM2ZqMUlsUFNNaXp6UHJieGVMaXJtdVlSVW5LWldsaUtKaHBHTW5sRzk4WTVjcHdr?oc=5",
+      "publishedAt": "2027-01-02"
+    },
+    {
+      "title": "Magyarország nem félperiféria - Magyar Hang",
+      "publisher": "Magyar Hang",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lQTdVbUFqbnY4U0ZWVG04NzAzUXFWWnk0OXpMVUxhVGRVa2JZdzY1VXdrOTd1OFlyUVBlSmpoS0xoZHY0R2JlTElGcVdlX3RteUNMajhrdzRBLW9NaEowWFF1NEUzX0VjZDBnT0RmbTBrUGFqOXAybWZR?oc=5",
       "publishedAt": "2027-01-01"
     },
     {
-      "title": "Magyar Péter: 2026 a rendszerváltás éve volt, 2027 legyen a magyarok éve - 444",
-      "publisher": "444",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNUE96NlFEWEpzUzU2cDV4QkNpSFhaLW00U0tKblZ0bEZIWTczb19mNlF1UDVDSWJnamFRb05pLTMzNWJub2k4UjdNQ3ZGNFNHMDlsVFZtSDExcmtzLVN0LWpUbUtwdHpTa0VtRnFNdDdSUDExQUV1MmM4d2pMOFUyWVdnRUl5MElmSkN6WXlFdEw3a3FWOTFEb2pyNnE?oc=5",
+      "title": "Politikai földrengés jöhet Európában: dominóhatást indíthatnak el a választások, Magyarország sem marad érintetlen - Economx",
+      "publisher": "Economx",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQN1lHWGVZQnNxSDNMTXZoaTUtUDgyWlJNTXlzeUNxWHBpRUt6Y1lPM3pWVzI3U1BhRXVzdktTSGRGRXU5eXNNLVl5N0ZzZWYwQTY2UXBVWDZtU3laSFFLamtTQWVmaVpSUzRQSU4zT3h0ZHJIOTN6ZWJaX1p6WGxnQnhMMUZNMmdvOS1iVg?oc=5",
       "publishedAt": "2027-01-01"
     },
     {
-      "title": "Magyarország Kormánya. . A miniszterelnök újévi köszöntője - Facebook",
-      "publisher": "Facebook",
-      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNTm41THZKSWV6WTFVYlZUNTZEM3VBQnl0MkROdGxJdlpxcGRjT050N1ppMzZES19BcjFzSEVXNFk2M3paU3ZZbzczWVptbDRDRi1aXzQyYndkSXhsRk00SmFlemtoNnZKcVRjSTJCVlYtdEtHUWRKekxBcTc1b1BPd2lqY192UE9oR0trSFczVXROZ3I3NkpRajNxeXYxb0hMdHBwTTVDQ2pKejNPR0Rfd2ZWUVZwTHBSTXgtYzRsYVk?oc=5",
-      "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Egyetlen éjszaka alatt két ország született Magyarország szomszédságában - Hamu és Gyémánt",
-      "publisher": "Hamu és Gyémánt",
-      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPQjNXRVNSYUhrT01MVFZESlV5cVJ6cU9kaVgzU3NZRHRtcG1pZlJPWkdSeV9wYUl2T2NveHhGWk1uUkpaNDB1TG5qZ1VKUklETnl0VEZMSnRic2xteld6OHBERDc3bjR3UlVmU3RmUmRmSjltWFJPQ0FobjdSa0lzWmhKVmJvSktDZjl2Wg?oc=5",
-      "publishedAt": "2027-01-01"
+      "title": "Figyelmeztető előrejelzés Magyarország területére 2027.01.02. szombat éjfélig - Marcali Portál",
+      "publisher": "Marcali Portál",
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPeDNHZjkzbFZKYVhGVHFxTzhrbjBqNzN6alNQajVnT3B5eEczMzZnRzAxQXlqcUFwUUlvSi1ZYU02TG9NblFOMEU4NFhUanduc0d4cTNITm1UOFJvVndjdm9XSXV5WE5hcExCN3F3RXZKNGhPZ1cyaHVlMWp1dHJKcVZCeDVpZmJIN3hSdnhaQXI3bG9kSko5Y3dEVWpZUF9ld1l4aGx1emk1RjVHRk11ejV3Y3Fhb3M?oc=5",
+      "publishedAt": "2027-01-02"
     },
     {
       "title": "Energy bills rise for millions as price cap jumps by 26%",
       "publisher": "BBC Business",
       "url": "https://www.bbc.co.uk/news/articles/cmlyy8yv9z7yo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2027-01-01"
-    },
-    {
-      "title": "Why has the US banned Chinese cars?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6kgxrvmg0m7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
-    },
-    {
-      "title": "From Gucci to Lululemon: How a boss's blunder can hurt a business",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cvj66889373do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
-    },
-    {
-      "title": "Trump signs legislation to ban Chinese cars from US market",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
-    },
-    {
-      "title": "Bet365 boss gets £276m payout but profits fall",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw8rrgvepl5zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
-    },
-    {
-      "title": "Household energy bills forecast to fall in spring - but by just 1%",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cr1eegddg6ewo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
     }
   ]
 }
