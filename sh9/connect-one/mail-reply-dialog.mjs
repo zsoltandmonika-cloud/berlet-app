@@ -1,9 +1,11 @@
+import {createAiPresenceWave} from './mail-ai-presence-wave.mjs?v=20270102-glass3';
+import {createReplyCompletion} from './mail-reply-completion.mjs?v=20270102-rebel1';
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270101-send-response-recovery-1501';
-import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
-import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270102-rebel1';
+import {confirmationLabel} from './mail-reply-facts.mjs?v=20270102-rebel1';
+import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=20270102-rebel1';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-send-response-recovery-1501';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270102-rebel1';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null,canAutoInsert=()=>false,onVisibilityChange=()=>{}}) {
@@ -38,14 +40,21 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   launch.className = 'co-reply-launch';
   launch.prepend(icon(spark));
   launch.setAttribute('aria-haspopup','dialog');
-  const dialog = element('dialog','','co-reply-dialog');
+  const dialog = element('dialog','','co-reply-dialog co-ai-dialog');
+  dialog.dataset.aiMode='reply';
   if (typeof dialog.showModal !== 'function') throw Error('unavailable');
   dialog.setAttribute('aria-labelledby','co-reply-heading');
   const header = element('header'), brand = element('div');
-  const heading = element('h2',tr('Léna · AI-válasz','Léna · AI-Assisted Reply'));
+  const heading = element('h2','Smart Reply by Léna');
   heading.id = 'co-reply-heading';
   brand.append(heading,element('small',tr('Csak javaslat. A levelet te küldöd el.','Draft only. You decide when to send.')));
-  header.append(icon(spark),brand);
+  brand.className='co-ai-brand';
+  const uiVersion=element('span','UI 2.0','co-ai-version');
+  uiVersion.title=tr('A kezelőfelület verziója','Interface version');
+  const aiMark=icon(spark);aiMark.classList.add('co-ai-mark');
+  const titleRow=element('div','','co-ai-title-row');
+  heading.before(titleRow);titleRow.append(heading,createAiPresenceWave(doc));
+  header.append(aiMark,brand,uiVersion);
   const panel = element('div','','co-reply-panel');
   const status = element('p','','co-reply-status');
   status.setAttribute('role','status');
@@ -83,8 +92,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     return select;
   }
   const language = option('language',tr('Nyelv','Language'),[['auto','Automatikus','Auto'],['hu','Magyar','Hungarian'],['en','Angol','English']]);
-  const tone = option('tone',tr('Hangnem','Tone'),[['neutral','Semleges','Neutral'],['warm','Kedves','Warm'],['formal','Hivatalos','Formal']]);
-  const length = option('length',tr('Hossz','Length'),[['standard','Normál','Standard'],['brief','Rövid','Brief'],['detailed','Részletes','Detailed']]);
+  const tone = option('tone',tr('Hangnem','Tone'),[['neutral','Automatikus · Rebel','Auto · Rebel'],['warm','Kedves','Warm'],['formal','Hivatalos','Formal']]);
+  // Keep the existing wire value for compatibility; the model chooses the actual length.
+  const adaptiveLength='standard';
   const {label:review,field:preview} = textarea('preview',tr('Szerkeszthető válasz','Editable preview'),LIMIT.draft,5);
   const warnings = element('aside','','co-reply-warnings');
   const hint = element('small',tr('A finomítás a fenti utasítást és ezt a változatot használja. A beillesztés a meglévő szöveg elé kerül.',
@@ -99,6 +109,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   result.append(review,warnings,approval,hint);
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
+  const generateLabel=element('span');generate.append(icon(spark),generateLabel);
   footer.append(cancel,generate,apply);
   panel.append(source,prompt,...(reviewedStandard?[privacyInfo,processingNotice]:[]),settings,result,status);
   dialog.append(header,panel,footer);
@@ -109,7 +120,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const active = () => dialog.open && turn && !turn.signal.aborted && canEdit() && gateway.current();
   // Local review only. Bind the gesture to this exact set of inputs and
   // preview, never to a provider field, stored preference or send checkbox.
-  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value,...(reviewedStandard?[context]:[])]);
+  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,adaptiveLength,...(reviewedStandard?[context]:[])]);
   let generatedFor = null, reviewed = null, approved = null, revocation = null;
   function resetReview() {
     reviewed = approved = null;
@@ -145,15 +156,16 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   }
   function sync() {
     launch.disabled = mismatch || !canEdit() || !gateway.current();
+    dialog.dataset.aiBusy=String(pending);
     const refining = !result.hidden;
-    generate.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
+    generateLabel.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
     const privacyAllowed=!reviewedStandard||reviewedStandardPayload({untrusted:{message:context.trim()},instruction:instruction.value,preview:refining?preview.value:null},fullContext);
     generate.disabled = !privacyAllowed || mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
       !context || (refining && !preview.value.trim());
     apply.hidden = !refining;
     apply.disabled = mismatch || !active() || pending || listening || !canInsert();
     confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
-    for (const field of [language,tone,length,instruction,preview]) field.disabled = pending || !turn;
+    for (const field of [language,tone,instruction,preview]) field.disabled = pending || !turn;
     if(reviewedStandard){excerptField.disabled=pending||!turn;}
     voice?.sync();
   }
@@ -210,9 +222,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     result.hidden = true;
     source.open = false;
     privacyInfo.open=false;
-    if(reviewedStandard)instruction.value=tr('Köszönd meg az üzenetet, és válaszolj röviden, udvariasan.','Thank them for the message and respond briefly and politely.');
+    if(reviewedStandard)instruction.value=tr('Értelmezd az üzenet szándékát, és fogalmazz természetes, helyzethez illő, tartalmas választ. Ha szükséges, kérdezz vissza.','Understand the sender’s intent and write a natural, substantive reply appropriate to the situation. Ask a focused question if needed.');
     if(reviewedStandard){excerptField.value='';fullContext='';}
-    language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
+    language.value = 'auto'; tone.value = 'neutral';
     if (!gateway.available()) status.textContent = unavailable;
     else {
       try { fullContext=openedText(message,doc); if(reviewedStandard){const candidate=fullContext.slice(0,2000).trim();context=reviewedStandardPayload({untrusted:{message:candidate},instruction:instruction.value,preview:null},fullContext)?candidate:'';excerptField.value=context;excerpt.textContent='';excerpt.hidden=true;source.open=!context;}else context=excerpt.textContent=fullContext; }
@@ -240,15 +252,18 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   generate.onclick = async () => {
     if (!active() || generate.disabled || pending) return;
     const run = turn, inputs = settingsKey();
+    const completion=createReplyCompletion({win,profile:currentBinding()?.profile,isActive:()=>turn===run&&active()});
+    let completionDone=false;
+    completion.prepare();
     const consent=reviewedStandard?REVIEWED_CONSENT:undefined;
     generatedFor = null;
     resetReview();
     pending = true;
-    status.textContent = tr('Lilli ellenőriz, Léna fogalmaz…','Lilli is checking facts. Léna is drafting…');
+    status.textContent = tr('Léna fogalmaz · Lilli ellenőriz…','Léna drafts · Lilli reviews…');
     sync();
     try {
       const answer = await gateway.generate({message:context,instruction:instruction.value,
-        language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal,consent);
+        language:language.value,tone:tone.value,length:adaptiveLength,preview:result.hidden?null:preview.value},run.signal,consent);
       if (turn !== run || !active()) return;
       revocation?.removeEventListener('abort',revokePreview);
       revocation = answer.revocation;
@@ -277,16 +292,20 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       })[error.message] || tr('A válasz nem ellenőrizhető. Pontosítsd a tényeket és a vállalásokat.','Could not verify the draft. Clarify facts and commitments.');
       status.scrollIntoView({block:'nearest'});
     } finally {
-      if (turn === run) {
-        pending = false;
-        if (active()) {
-          if (generatedFor !== null) reviewEdits();
-          // Verified draft goes directly to the untouched editor. Warnings
-          // and any commitment approval travel with it; Send remains manual.
-          if(reviewedStandard&&canAutoInsert()&&verifiedCurrent()&&insert(preview.value,{warning:warnings.hidden?'':warnings.querySelector('span')?.textContent??'',commitment:reviewed.confirmation?confirmationLabel(reviewed.confirmation,en):''})==='inserted'){close();return;}
-          sync();
-        } else close();
-      }
+      try {
+        if (turn === run) {
+          pending = false;
+          if (active()) {
+            if (generatedFor !== null) reviewEdits();
+            // The feedback belongs to the validated draft, not to sending mail.
+            if(reviewedStandard&&canAutoInsert()&&verifiedCurrent()&&insert(preview.value,{warning:warnings.hidden?'':warnings.querySelector('span')?.textContent??'',commitment:reviewed.confirmation?confirmationLabel(reviewed.confirmation,en):''})==='inserted'){
+              completionDone=completion.complete();close();return;
+            }
+            sync();
+            if(generatedFor!==null&&verifiedCurrent()&&!result.hidden)completionDone=completion.complete();
+          } else close();
+        }
+      } finally {if(!completionDone)completion.dispose()}
     }
   };
   apply.onclick = () => {
