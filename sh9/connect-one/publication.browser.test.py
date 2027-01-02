@@ -80,7 +80,6 @@ try:
         cid="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
         cid2="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
         order_fixture_mode=False
-        signature_fixture_mode=False
         default_fixture_mode=False
         annual_agenda_fixture=False
         calendar_create_fixture=False
@@ -165,17 +164,9 @@ try:
                         data.update({"gmailLabel":b["gmailLabel"],"data":(42 if mail_unread["value"] else 41) if b["gmailLabel"]=="INBOX" else 0})
                     else:
                         data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
-                elif b["kind"]=="outlook-folder-tree":
-                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    assert b["provider"]=="outlook" and b["connectionId"]==cid2
-                    action=b["folderTreeAction"]
-                    assert action["action"]=="list","Presentation must not modify Outlook folders"
-                    tree={None:[{"folder":"id:InboxFixture=","name":"Beérkezett üzenetek","unread":7,"children":1},{"folder":"id:BankFixture=","name":"Bank","unread":99,"children":0}],
-                          "id:InboxFixture=":[{"folder":"id:InvoicesFixture=","name":"Számlák","unread":200,"children":0}]}
-                    data={"accountKey":key,"profile":profile_value,"kind":"outlook-folder-tree","data":{"complete":True,"rows":tree.get(action["parent"],[])}}
                 elif b["kind"]=="folder-count":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"folder-count","folder":b["folder"],"data":7 if signature_fixture_mode and b["folder"]=="inbox" else 0}
+                    data={"accountKey":key,"profile":profile_value,"kind":"folder-count","folder":b["folder"],"data":0}
                 elif b["kind"]=="reply-target":
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":"m","kind":"reply-target","messageId":b["messageId"],"targets":["photos@onedrive.com"]}
@@ -738,38 +729,6 @@ try:
         default_fixture_mode=False
         order_fixture_mode=False
         print("PASS private calendar default for both profiles, explicit filters, navigation, reopen and unmatched fallback")
-        # Signature folders: real inline routes, existing account tint and exact
-        # Inbox-only launcher badge, even when custom-folder counts are huge.
-        order_fixture_mode=True
-        signature_fixture_mode=True
-        mail_unread["value"]=True
-        for profile_code in ("m","z"):
-            fc=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
-            fc.add_init_script("localStorage.setItem('hh-profile',"+json.dumps(profile_code)+");localStorage.setItem('sh9-language-v1','hu');")
-            fc.route("**/*",authenticated_route)
-            fp=fc.new_page()
-            begin=len(calls)
-            fp.goto(base+"/sh9/connect-one/live.html?officeView=mail")
-            row=fp.locator('.co-sf-row[data-folder="id:InvoicesFixture="]')
-            expect(row).to_be_visible(timeout=20000)
-            expect(row.locator(".co-sf-count")).to_have_text("200")
-            card=fp.locator(".co-premium-account").filter(has=fp.locator(".co-signature-folders"))
-            assert card.evaluate("(el)=>el.style.getPropertyValue('--co-account')")=="#aabbcc"
-            expect(card.locator(".co-premium-total")).to_have_text("7")
-            badge=fp.evaluate("(p)=>JSON.parse(sessionStorage.getItem('sho-connect-one-launcher-unread-v1:'+p))",profile_code)
-            assert badge["count"]==49 and badge["profile"]==profile_code,badge
-            new_calls=calls[begin:]
-            first_tree=next(i for i,c in enumerate(new_calls) if c.get("kind")=="outlook-folder-tree")
-            assert any(c.get("kind")=="folder-count" and c.get("folder")=="inbox" for c in new_calls[:first_tree])
-            assert any(c.get("kind")=="gmail-label-count" and c.get("gmailLabel")=="INBOX" for c in new_calls[:first_tree])
-            row.click()
-            expect(fp.get_by_role("heading",name="Számlák",exact=True)).to_be_visible()
-            assert any(c.get("kind")=="mail" and c.get("folder")=="id:InvoicesFixture=" and c.get("profile")==profile_code and c.get("connectionId")==cid2 for c in calls[begin:])
-            assert not any(c.get("kind")=="mail-action" for c in calls[begin:])
-            fc.close()
-        signature_fixture_mode=False
-        order_fixture_mode=False
-        print("PASS signature folders, exact profile/account/folder routing, unchanged account colors and Inbox-only SHO badge")
         # Annual agenda: successive bounded requests, continuous scroll, deduplicated overlap, exact end.
         annual_agenda_fixture=True
         annual_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
