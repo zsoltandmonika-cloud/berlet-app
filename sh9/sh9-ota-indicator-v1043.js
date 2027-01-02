@@ -19,6 +19,28 @@
  const manualApk=d.getElementById('sh9OtaManualApkV1044');
  if(!el||!detail||!manual||!manualClose||!manualStatus||!manualSettings||!manualApk)return;
  const MANIFEST='../healthhub/data/bridge-ota.json';
+ const PRIVATE_PAGE='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/private-ota.html';
+ // Private release discovery is metadata only. The existing native bridge
+ // independently authorizes the profile and verifies the signed APK.
+ const PRIVATE_MANIFEST='/berlet-app/healthhub/data/bridge-private-ota.json';
+ async function privateAdvertised(owner,build,publicRelease){
+  if(!Number.isInteger(build)||build<76||!['zsolt','monika'].includes(owner))return null;
+  try{
+   const r=await w.fetch(PRIVATE_MANIFEST,{cache:'no-store'});
+   if(!r.ok)return null;
+   const p=await r.json();
+   if(!p||Object.keys(p).sort().join(',')!=='applicationId,minBridgeCode,rolloutProfiles,schema,version,versionCode'||
+      p.schema!=='healthhub.connect.private-ota-advertisement/1'||
+      p.applicationId!=='hu.zsoltmonika.healthhubbridge'||p.minBridgeCode!==76||
+      !Number.isSafeInteger(p.versionCode)||p.versionCode<=publicRelease.versionCode||p.versionCode<=p.minBridgeCode||
+      typeof p.version!=='string'||!/^\d+\.\d+\.\d+$/.test(p.version)||
+      !Array.isArray(p.rolloutProfiles)||!p.rolloutProfiles.length||
+      !p.rolloutProfiles.every(x=>['zsolt','monika'].includes(x))||
+      new Set(p.rolloutProfiles).size!==p.rolloutProfiles.length||!p.rolloutProfiles.includes(owner))return null;
+   return p;
+  }catch(_){return null}
+ }
+
  const DIRECT='healthhubconnect://settings?ota=install';
  const SETTINGS='healthhubconnect://settings';
  const CHECK='healthhubconnect://settings?ota=check';
@@ -60,7 +82,7 @@
   if(!Number.isFinite(seen)||seen<=0||seen>Date.now()+5000||Date.now()-seen>STATUS_MAX_AGE)return 'unknown';
   return allowedHealth.includes(cached?.health)?cached.health:'unknown';
  }
- let last=0,busy=false,approvedRelease=null,fallbackToken=0;
+ let last=0,busy=false,approvedRelease=null,approvedPrivate=false,fallbackToken=0;
  function showManualFallback(){
   manual.hidden=false;
   // Only a known, newer release that passed exact signed-channel URL and
@@ -68,6 +90,12 @@
   const canDownload=!!approvedRelease;
   manualApk.hidden=!canDownload;
   manualApk.href=canDownload?approvedRelease:'#';
+  if(approvedPrivate){
+   manualSettings.href=PRIVATE_PAGE;
+   manualSettings.textContent='🔒 HH One privát frissítő megnyitása';
+   manualStatus.textContent='Privát kiadás van meghirdetve. A HH One ellenőrzi a telefon jogosultságát és a csomag aláírását.';
+   return;
+  }
   manualSettings.href=manualCheckLink;
   manualSettings.textContent=known&&build>=38?'📱 HH One OTA ellenőrzés':'📱 HH One natív frissítő megnyitása';
   manualStatus.textContent=canDownload&&!known?
@@ -119,7 +147,7 @@
  }
  async function check(force){
   if(busy||(!force&&Date.now()-last<REFRESH_MS))return;
-  last=Date.now();busy=true;approvedRelease=null;
+  last=Date.now();busy=true;approvedRelease=null;approvedPrivate=false;
   manualApk.hidden=true;manualApk.href='#';
   try{
    const r=await w.fetch(MANIFEST,{cache:'no-store'});
@@ -140,7 +168,11 @@
     return;
    }
    const service=nativeHealth();
-   if(m.versionCode>build&&m.rolloutProfiles.includes(owner)){
+   const privateRelease=await privateAdvertised(owner,build,m);
+   if(privateRelease&&privateRelease.versionCode>build){
+    approvedPrivate=true;
+    state('update','PRIVÁT FRISSÍTÉS · HH One v'+privateRelease.version+' · koppints a jogosultság ellenőrzéséhez.',PRIVATE_PAGE);
+   }else if(m.versionCode>build&&m.rolloutProfiles.includes(owner)){
     approvedRelease=m.downloadUrl;
     state('update','FRISSÍTÉS ELÉRHETŐ · HH One v'+m.version+
       ' · egy koppintás a telepítéshez.',build>=38?DIRECT:SETTINGS);
@@ -148,7 +180,7 @@
     // OTA state and GPS/Family Guard service state are independent.
     // A stopped GPS service cannot turn a verified current APK red/gray.
     state('ok','HH One OTA NAPRAKÉSZ · Telepített build '+build+
-      ' · kiadott build '+m.versionCode+
+      ' · kiadott build '+(privateRelease?.versionCode??m.versionCode)+
       (service==='warning'?' · A Family Guard szolgáltatása külön figyelmet igényel.':''),manualCheckLink);
    }else{
     state('unknown','Nincs ehhez a profilhoz jóváhagyott új kiadás.',manualCheckLink);
