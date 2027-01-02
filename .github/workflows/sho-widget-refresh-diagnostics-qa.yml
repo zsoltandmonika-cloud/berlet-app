@@ -1,0 +1,45 @@
+name: Connect One native widget refresh diagnostics QA
+on:
+  pull_request:
+    branches: [feat/private-ota-native-batch]
+    paths:
+      - 'healthhub/android-bridge/**'
+      - '.github/workflows/sho-widget-refresh-diagnostics-qa.yml'
+permissions:
+  contents: read
+jobs:
+  native-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Protected scope and existing widget regression checks
+        run: |
+          git diff --name-only HEAD^1 HEAD | tee /tmp/widget-changes
+          python3 - <<'PY'
+          allowed={'.github/workflows/sho-widget-refresh-diagnostics-qa.yml','healthhub/android-bridge/tests/premium-widgets-build75.test.cjs'}
+          root='healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/'
+          allowed.update(root+x for x in ('ConnectOneNativeRefresh.kt','ConnectOneWidgetProvider.kt'))
+          assert set(open('/tmp/widget-changes').read().splitlines())==allowed
+          PY
+          node --test healthhub/android-bridge/tests/premium-widgets-build75.test.cjs
+      - name: Compile native code and run widget unit tests
+        working-directory: healthhub/android-bridge
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || sdkmanager 'build-tools;35.0.0'
+          gradle :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ConnectOnePilotConfigTest' --tests '*ConnectOneLiveSnapshotTest' --no-daemon --max-workers=2
+      # No signing, APK distribution, OTA promotion or production access.

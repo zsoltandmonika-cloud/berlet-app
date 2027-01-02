@@ -39,6 +39,8 @@ if ((hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested) && !hhSam
 }
 // Budy is an internal HH One component, never a second installable application.
 val shoBudyIntegratedCandidate = providers.gradleProperty("shoBudyIntegratedCandidate").orNull == "true"
+val shoPrivateOtaBatch = providers.gradleProperty("shoPrivateOtaBatch").orNull == "true"
+if (shoPrivateOtaBatch && !hhSamsungIntegratedCandidateRequested) error("Private OTA batch is signed integrated release only.")
 val shoBudyInternalCompileOnly = providers.gradleProperty("shoBudyInternalCompileOnly").orNull == "true"
 if (providers.gradleProperty("shoBudyFirebasePilot").orNull == "true") {
     error("Separate Budy pilot retired: use the original signed HH One OTA identity.")
@@ -101,6 +103,9 @@ android {
             versionCode = 75
             versionName = "0.15.48"
             if (shoBudyIntegratedCandidate) {
+                versionCode = if (shoPrivateOtaBatch) 77 else 76
+                versionName = if (shoPrivateOtaBatch) "0.15.50" else "0.15.49"
+            } else if (shoPrivateOtaBatch) {
                 versionCode = 76
                 versionName = "0.15.49"
             }

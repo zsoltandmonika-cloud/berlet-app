@@ -84,6 +84,18 @@ class OneTapOtaActivity : ComponentActivity() {
         }
         layout.addView(retry)
         layout.addView(manual)
+        val privateUpdate=Button(this).apply {
+            text="🔒 Privát HH One frissítés"
+            isAllCaps=false
+            minHeight=dp(52)
+            setOnClickListener {
+                startActivity(Intent(this@OneTapOtaActivity,Sh9WebActivity::class.java)
+                    .putExtra(PrivateOtaBridge.EXTRA_OPEN,true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
+        }
+        layout.addView(privateUpdate)
         val cancel = Button(this).apply {
             text = "Bezárás"
             isAllCaps = false
