@@ -2,5 +2,3 @@
 body{margin:0;min-height:100dvh;display:grid;place-items:center}
 main{width:min(90%,420px);box-sizing:border-box;padding:24px;border:1px solid #8794a5;border-radius:16px;background:#1a2534}
 h1{font-size:23px;margin-top:0}p{color:#dbe1ec}.button{display:block;text-align:center;padding:15px;margin-top:16px;border:1px solid #b9c9dd;border-radius:9px;color:#f1f5ff;text-decoration:none;background:#27374b}.button[aria-disabled=true]{opacity:.5;pointer-events:none}.button[hidden]{display:none}.back{display:block;color:#cad3e2;text-align:center;margin-top:24px}
-
-button.button{box-sizing:border-box;width:100%;font:inherit;cursor:pointer}button.button:disabled{opacity:.5;cursor:default}#ota-diagnostic{font-size:.8rem;overflow-wrap:anywhere}
