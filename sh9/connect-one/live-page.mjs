@@ -5,7 +5,7 @@ import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
 import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20261231-test1';
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
-import {attachSenderBrand} from './sender-brand-v1.mjs?v=20270102-pack06-brand1';
+import {attachSenderBrand} from './sender-brand-v1.mjs?v=20270102-pack07-brand1';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
