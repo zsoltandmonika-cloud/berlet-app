@@ -156,3 +156,11 @@ test('pack 05 exact local sender domains and aliases',()=>{
  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
  }
 });
+
+
+test('pack 06 exact domain PNG logos and dimensions',()=>{
+ for(const [d,key] of [["info.foodora.hu","foodora"],["email.decathlon.com","decathlon"],["mail.deichmann.hu","deichmann"],["retrojeans.com","retrojeans"],["gofitify.com","fitify"],["puregoldprotein.com","puregold"],["heavytools.com","heavytools"],["hu-news.mail.sweet.tv","sweet"],["gls-hungary.com","gls"]]){
+ const b=senderBrandForDomain(d);assert.equal(b?.key,key,d);assert.equal(senderBrand('news@'+d)?.key,key);assert.equal(senderBrand('Brand <news@'+d+'>',{rawHeader:true})?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo/);const bytes=Buffer.from(b.src.split(',')[1],'base64');assert.equal(bytes.readUInt32BE(16),128);assert.equal(bytes.readUInt32BE(20),128);
+ for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
+ }
+});
