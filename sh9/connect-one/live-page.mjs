@@ -5,7 +5,7 @@ import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
 import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20261231-test1';
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
-import {attachSenderBrand} from './sender-brand-v1.mjs?v=20270102-pack05-brand1';
+import {attachSenderBrand} from './sender-brand-v1.mjs?v=20270102-pack06-brand1';
 import {createSignatureFolderTree} from './signature-folder-tree.mjs?v=20270102-1';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
@@ -1147,7 +1147,7 @@ async function boot(){
  let signatureTree=null;
  if(c.provider!=='gmail'){
   // Standard aliases retain all existing special-folder capabilities (draft editing, trash handling).
-  const system=node('details','','co-sf-system');system.append(node('summary',tr('Rendszermappák','System folders')));
+  const system=node('details','','co-sf-system');system.open=true;system.append(node('summary',tr('Rendszermappák','System folders')));
   for(const item of [...body.children])system.append(item);
   signatureTree=createSignatureFolderTree({owner:session.ownerId,profile:p,account:key,storage:(()=>{try{return localStorage}catch{return null}})(),en,icon:folderIcon,
    isActive:()=>profile()===p&&view.isConnected&&!liveTabs.hidden&&rows.some(r=>connectionKey(r)===key),
