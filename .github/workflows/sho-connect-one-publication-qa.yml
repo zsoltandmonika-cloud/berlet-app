@@ -45,4 +45,5 @@ jobs:
           python3 sh9/connect-one/sender-brand.browser.test.py
           python3 sh9/connect-one/mail-recipient-history.browser.test.py
           python3 sh9/connect-one/outlook-folder-panel.browser.test.py
+          python3 sh9/connect-one/signature-folder-tree.browser.test.py
           python3 sh9/connect-one/calendar-full-editor.browser.test.py
