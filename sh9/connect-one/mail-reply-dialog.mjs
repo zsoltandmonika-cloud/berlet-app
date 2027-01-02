@@ -1,9 +1,10 @@
+import {createReplyCompletion} from './mail-reply-completion.mjs?v=20270102-rebel1';
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270101-send-response-recovery-1501';
-import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
-import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270102-rebel1';
+import {confirmationLabel} from './mail-reply-facts.mjs?v=20270102-rebel1';
+import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=20270102-rebel1';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-send-response-recovery-1501';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270102-rebel1';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null,canAutoInsert=()=>false,onVisibilityChange=()=>{}}) {
@@ -210,7 +211,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     result.hidden = true;
     source.open = false;
     privacyInfo.open=false;
-    if(reviewedStandard)instruction.value=tr('Köszönd meg az üzenetet, és válaszolj röviden, udvariasan.','Thank them for the message and respond briefly and politely.');
+    if(reviewedStandard)instruction.value=tr('Értelmezd az üzenet szándékát, és fogalmazz természetes, helyzethez illő, tartalmas választ. Ha szükséges, kérdezz vissza.','Understand the sender’s intent and write a natural, substantive reply appropriate to the situation. Ask a focused question if needed.');
     if(reviewedStandard){excerptField.value='';fullContext='';}
     language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
     if (!gateway.available()) status.textContent = unavailable;
@@ -240,6 +241,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   generate.onclick = async () => {
     if (!active() || generate.disabled || pending) return;
     const run = turn, inputs = settingsKey();
+    const completion=createReplyCompletion({win,profile:currentBinding()?.profile,isActive:()=>turn===run&&active()});
+    let completionDone=false;
+    completion.prepare();
     const consent=reviewedStandard?REVIEWED_CONSENT:undefined;
     generatedFor = null;
     resetReview();
@@ -277,16 +281,20 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       })[error.message] || tr('A válasz nem ellenőrizhető. Pontosítsd a tényeket és a vállalásokat.','Could not verify the draft. Clarify facts and commitments.');
       status.scrollIntoView({block:'nearest'});
     } finally {
-      if (turn === run) {
-        pending = false;
-        if (active()) {
-          if (generatedFor !== null) reviewEdits();
-          // Verified draft goes directly to the untouched editor. Warnings
-          // and any commitment approval travel with it; Send remains manual.
-          if(reviewedStandard&&canAutoInsert()&&verifiedCurrent()&&insert(preview.value,{warning:warnings.hidden?'':warnings.querySelector('span')?.textContent??'',commitment:reviewed.confirmation?confirmationLabel(reviewed.confirmation,en):''})==='inserted'){close();return;}
-          sync();
-        } else close();
-      }
+      try {
+        if (turn === run) {
+          pending = false;
+          if (active()) {
+            if (generatedFor !== null) reviewEdits();
+            // The feedback belongs to the validated draft, not to sending mail.
+            if(reviewedStandard&&canAutoInsert()&&verifiedCurrent()&&insert(preview.value,{warning:warnings.hidden?'':warnings.querySelector('span')?.textContent??'',commitment:reviewed.confirmation?confirmationLabel(reviewed.confirmation,en):''})==='inserted'){
+              completionDone=completion.complete();close();return;
+            }
+            sync();
+            if(generatedFor!==null&&verifiedCurrent()&&!result.hidden)completionDone=completion.complete();
+          } else close();
+        }
+      } finally {if(!completionDone)completion.dispose()}
     }
   };
   apply.onclick = () => {
