@@ -1,0 +1,26 @@
+name: SHO private OTA indicator QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/sh9-ota-indicator-v1043.js'
+      - 'sh9/sh9-ota-browser-v1067.js'
+      - 'sh9/cc-pilot/sh9-ota-browser-v1067.js'
+      - 'sh9/index.html'
+      - 'healthhub/data/bridge-private-ota.json'
+      - 'healthhub/tests/sho-private-ota-indicator.test.cjs'
+      - '.github/workflows/sho-private-ota-indicator-qa.yml'
+permissions:
+  contents: read
+jobs:
+  private-release-discovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check sh9/sh9-ota-indicator-v1043.js
+          node --check sh9/sh9-ota-browser-v1067.js
+          node --check sh9/cc-pilot/sh9-ota-browser-v1067.js
+          node --test healthhub/tests/sho-private-ota-indicator.test.cjs healthhub/tests/sh9-ota-browser-v1067.test.cjs sh9/cc-pilot/tests/ota.test.cjs sh9/tests/sh9-ota-modal-layer-hotfix-v1.test.cjs
